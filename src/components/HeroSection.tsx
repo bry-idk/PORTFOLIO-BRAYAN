@@ -79,14 +79,14 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ lang, onJumpTo }) => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.7, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
-              className="display-safe font-display text-[clamp(1.65rem,4.35vw,3.95rem)] leading-[0.94] font-extrabold tracking-[-0.03em] text-white"
+              className="display-safe font-display text-[clamp(1.26rem,3.1vw,2.95rem)] leading-[1.0] font-extrabold tracking-[-0.03em] text-white"
             >
-              <span className="block">PORTFOLIO</span>
+              <span className="block">PORTFOLIO</span>{' '}
               <span className="block bg-gradient-to-r from-[#2EFF7B] via-emerald-100 to-white bg-clip-text text-transparent">
-                DIGITAL
-              </span>
+                SPATIAL SYSTEMS &amp;
+              </span>{' '}
               <span className="block bg-gradient-to-b from-zinc-100 via-zinc-300 to-zinc-500 bg-clip-text text-transparent">
-                INTERACTION
+                CREATIVE TECHNOLOGY
               </span>
             </motion.h1>
 

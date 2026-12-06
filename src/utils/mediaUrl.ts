@@ -6,10 +6,13 @@
  */
 export const MEDIA_CACHE_VERSION = '20261126d'
 
-export function mediaUrl(src: string): string {
+export function mediaUrl(src: string, baseUrl?: string): string {
   if (!src || !src.startsWith('/media/')) {
     return src
   }
-  const sep = src.includes('?') ? '&' : '?'
-  return `${src}${sep}v=${MEDIA_CACHE_VERSION}`
+  const rawBase = baseUrl ?? import.meta.env.BASE_URL ?? '/'
+  const normalizedBase = rawBase.endsWith('/') ? rawBase : `${rawBase}/`
+  const resolvedPath = `${normalizedBase}${src.replace(/^\/+/, '')}`
+  const sep = resolvedPath.includes('?') ? '&' : '?'
+  return `${resolvedPath}${sep}v=${MEDIA_CACHE_VERSION}`
 }

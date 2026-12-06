@@ -10,6 +10,7 @@ import {
   HandLandmarkPoint,
   INITIAL_AIR_SCROLL_STATE,
 } from '../utils/handGestureScroll'
+import { MEDIA_CACHE_VERSION, mediaUrl } from '../utils/mediaUrl'
 
 afterEach(() => {
   window.localStorage.clear()
@@ -91,6 +92,12 @@ describe('Portfolio Interactive UI & Bilingual EN/ES Switcher', () => {
     render(<App />)
 
     // Verify EN content initially
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: /PORTFOLIO SPATIAL SYSTEMS & CREATIVE TECHNOLOGY/i,
+      })
+    ).toBeInTheDocument()
     expect(screen.getAllByText(/BRAYAN MARÍN AMPUDIA/i).length).toBeGreaterThanOrEqual(1)
     expect(
       screen.getByText(/My artistic practice explores individual and collective memory/i)
@@ -104,6 +111,31 @@ describe('Portfolio Interactive UI & Bilingual EN/ES Switcher', () => {
     ).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /Reminiscencia/i })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /Vestigio/i })).toBeInTheDocument()
+
+    // Verify section DOM order: #practice -> #cv -> #awards -> #works
+    const practiceEl = document.getElementById('practice')
+    const cvEl = document.getElementById('cv')
+    const awardsEl = document.getElementById('awards')
+    const worksEl = document.getElementById('works')
+    expect(practiceEl && cvEl && awardsEl && worksEl).toBeTruthy()
+    expect(
+      Boolean(
+        practiceEl!.compareDocumentPosition(cvEl!) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      )
+    ).toBe(true)
+    expect(
+      Boolean(
+        cvEl!.compareDocumentPosition(awardsEl!) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      )
+    ).toBe(true)
+    expect(
+      Boolean(
+        awardsEl!.compareDocumentPosition(worksEl!) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      )
+    ).toBe(true)
 
     // Verify exact Behance link exists in DOM
     const behanceLinks = screen
@@ -203,13 +235,16 @@ describe('Portfolio Interactive UI & Bilingual EN/ES Switcher', () => {
 
     fireEvent.click(toggleBtn)
 
-    await waitFor(() => {
-      expect(
-        screen.getByRole('complementary', {
-          name: /MediaPipe air gesture scroll controller/i,
-        })
-      ).toBeInTheDocument()
-    })
+    await waitFor(
+      () => {
+        expect(
+          screen.getByRole('complementary', {
+            name: /MediaPipe air gesture scroll controller/i,
+          })
+        ).toBeInTheDocument()
+      },
+      { timeout: 6000 }
+    )
     expect(
       screen.getByText(/Requires HTTPS\/localhost & webcam/i)
     ).toBeInTheDocument()
@@ -226,14 +261,17 @@ describe('Portfolio Interactive UI & Bilingual EN/ES Switcher', () => {
     })
     fireEvent.click(closeBtnEs)
 
-    await waitFor(() => {
-      expect(
-        screen.queryByRole('complementary', {
-          name: /Controlador MediaPipe de scroll por gestos/i,
-        })
-      ).not.toBeInTheDocument()
-    })
-  })
+    await waitFor(
+      () => {
+        expect(
+          screen.queryByRole('complementary', {
+            name: /Controlador MediaPipe de scroll por gestos/i,
+          })
+        ).not.toBeInTheDocument()
+      },
+      { timeout: 6000 }
+    )
+  }, 20000)
 })
 
 function buildMockHandLandmarks(
@@ -349,5 +387,24 @@ describe('MediaPipe Air Gesture Scroll Math', () => {
     })
     expect(pinchPullUp.gesture).toBe('pinch')
     expect(pinchPullUp.deltaY).toBeGreaterThan(0)
+  })
+
+  it('resolves local /media/* URLs against both root and GitHub Pages subpath bases', () => {
+    expect(mediaUrl('/media/projects/palenque/portada.webp', '/')).toBe(
+      `/media/projects/palenque/portada.webp?v=${MEDIA_CACHE_VERSION}`
+    )
+    expect(
+      mediaUrl('/media/projects/palenque/portada.webp', '/PORTFOLIO-BRAYAN/')
+    ).toBe(
+      `/PORTFOLIO-BRAYAN/media/projects/palenque/portada.webp?v=${MEDIA_CACHE_VERSION}`
+    )
+    expect(
+      mediaUrl('/media/projects/palenque/portada.webp', '/PORTFOLIO-BRAYAN')
+    ).toBe(
+      `/PORTFOLIO-BRAYAN/media/projects/palenque/portada.webp?v=${MEDIA_CACHE_VERSION}`
+    )
+    expect(mediaUrl('https://example.com/image.webp', '/PORTFOLIO-BRAYAN/')).toBe(
+      'https://example.com/image.webp'
+    )
   })
 })

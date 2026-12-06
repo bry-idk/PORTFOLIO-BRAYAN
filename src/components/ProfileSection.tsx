@@ -194,7 +194,7 @@ export const TrajectoryAndAwardsSection: React.FC<ProfileSectionProps> = ({
             <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
               <div>
                 <p className="mb-1.5 font-mono text-[10px] tracking-[0.22em] text-zinc-500 uppercase">
-                  {lang === 'en' ? '08 · TRAJECTORY' : '08 · TRAYECTORIA'}
+                  {lang === 'en' ? '00.1 · TRAJECTORY' : '00.1 · TRAYECTORIA'}
                 </p>
                 <div className="flex items-center gap-2.5">
                   <Briefcase className="h-4 w-4 text-[#2EFF7B]" />
@@ -261,7 +261,7 @@ export const TrajectoryAndAwardsSection: React.FC<ProfileSectionProps> = ({
           <div className="min-w-0 rounded-2xl border border-white/[0.09] bg-[#070910]/75 p-5 backdrop-blur-md sm:p-7 lg:col-span-5">
             <div className="mb-6">
               <p className="mb-1.5 font-mono text-[10px] tracking-[0.22em] text-zinc-500 uppercase">
-                {lang === 'en' ? '09 · FORMATION' : '09 · FORMACIÓN'}
+                {lang === 'en' ? '00.2 · FORMATION' : '00.2 · FORMACIÓN'}
               </p>
               <div className="flex items-center gap-2.5">
                 <GraduationCap className="h-4 w-4 text-[#8B3DFF]" />
@@ -301,7 +301,7 @@ export const TrajectoryAndAwardsSection: React.FC<ProfileSectionProps> = ({
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="mb-1.5 font-mono text-[10px] tracking-[0.22em] text-zinc-500 uppercase">
-                {lang === 'en' ? '10 · TECHNICAL STACK' : '10 · STACK TÉCNICO'}
+                {lang === 'en' ? '00.3 · TECHNICAL STACK' : '00.3 · STACK TÉCNICO'}
               </p>
               <div className="flex items-center gap-2.5">
                 <Code2 className="h-4 w-4 text-[#2EFF7B]" />
@@ -360,7 +360,7 @@ export const TrajectoryAndAwardsSection: React.FC<ProfileSectionProps> = ({
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="mb-1.5 font-mono text-[10px] tracking-[0.22em] text-zinc-500 uppercase">
-                {lang === 'en' ? '11 · HONORS' : '11 · DISTINCIONES'}
+                {lang === 'en' ? '00.4 · HONORS' : '00.4 · DISTINCIONES'}
               </p>
               <div className="flex items-center gap-2.5">
                 <Award className="h-4 w-4 text-[#2EFF7B]" />

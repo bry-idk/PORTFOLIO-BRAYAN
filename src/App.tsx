@@ -420,6 +420,8 @@ export function App() {
 
         <PracticeIntroSection lang={lang} onJumpTo={handleJumpTo} />
 
+        <TrajectoryAndAwardsSection lang={lang} onJumpTo={handleJumpTo} />
+
         <ProjectsShowcase
           lang={lang}
           activeProjectId={activeProjectId}
@@ -427,8 +429,6 @@ export function App() {
           onOpenLightbox={handleOpenLightbox}
           soundEnabled={soundEnabled}
         />
-
-        <TrajectoryAndAwardsSection lang={lang} onJumpTo={handleJumpTo} />
       </main>
 
       <ContactFooter lang={lang} onJumpTo={handleJumpTo} />
