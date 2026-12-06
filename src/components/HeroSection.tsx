@@ -1,11 +1,11 @@
 import React, { useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowDown, ArrowUpRight } from 'lucide-react'
+import { GlassButton } from '@/components/liquid-glass'
 import { BEHANCE_EXACT_URL, PROFILE_DATA } from '../data/profileData'
 import { PROJECTS_DATA } from '../data/projectsData'
 import { Lang } from '../types/portfolio'
 import { IntroCurtain } from './IntroCurtain'
-import { Magnetic } from './Magnetic'
 
 export interface HeroSectionProps {
   lang: Lang
@@ -248,41 +248,45 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ lang, onJumpTo }) => {
           </p>
         </motion.div>
 
-        {/* Tactile Magnetic CTAs */}
+        {/* Tactile Liquid Glass CTAs */}
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.65, delay: 0.38, ease: [0.22, 1, 0.36, 1] }}
-          className="mt-8 flex flex-wrap items-center justify-center gap-3 sm:mt-10"
+          className="mt-8 flex flex-wrap items-center justify-center gap-4 sm:mt-10"
         >
-          <Magnetic strength={0.26}>
-            <button
-              type="button"
-              onClick={() => onJumpTo('#works')}
-              data-cursor="WORKS"
-              className="group inline-flex items-center gap-2.5 rounded-xl bg-[#2EFF7B] px-6 py-3.5 font-sans text-sm font-bold tracking-wide text-[#05060A] shadow-[0_0_30px_rgba(46,255,123,0.32)] transition duration-300 hover:bg-[#57ff96] hover:shadow-[0_0_40px_rgba(46,255,123,0.5)]"
-            >
-              <span>
-                {lang === 'en'
-                  ? `Explore ${totalCount} Selected Works`
-                  : `Explorar ${totalCount} Obras`}
-              </span>
-              <ArrowDown className="h-4 w-4 transition-transform duration-300 group-hover:translate-y-0.5" />
-            </button>
-          </Magnetic>
+          <GlassButton
+            material="tinted"
+            size="lg"
+            onClick={() => onJumpTo('#works')}
+            icon={<ArrowDown className="h-4 w-4" />}
+            iconPosition="end"
+            data-cursor="WORKS"
+            className="bg-[#2EFF7B] font-sans text-sm font-bold tracking-wide text-[#05060A] shadow-[0_0_32px_rgba(46,255,123,0.34)]"
+          >
+            {lang === 'en'
+              ? `Explore ${totalCount} Selected Works`
+              : `Explorar ${totalCount} Obras`}
+          </GlassButton>
 
-          <Magnetic strength={0.22}>
+          <GlassButton
+            asChild
+            material="clear"
+            size="lg"
+            tint={0.14}
+            icon={<ArrowUpRight className="h-4 w-4 text-[#2EFF7B]" />}
+            iconPosition="end"
+            className="font-mono text-xs font-semibold tracking-wider text-zinc-100"
+          >
             <a
               href={BEHANCE_EXACT_URL}
               target="_blank"
               rel="noopener noreferrer"
               data-cursor="OPEN"
-              className="group inline-flex items-center gap-1.5 rounded-xl border border-white/[0.14] bg-[#080B13]/60 px-5 py-3.5 font-mono text-xs font-semibold tracking-wider text-zinc-200 backdrop-blur-md transition duration-300 hover:border-[#2EFF7B]/55 hover:text-white"
             >
-              <span>Behance</span>
-              <ArrowUpRight className="h-4 w-4 text-[#2EFF7B] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              Behance
             </a>
-          </Magnetic>
+          </GlassButton>
         </motion.div>
       </div>
 

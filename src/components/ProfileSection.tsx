@@ -10,6 +10,7 @@ import {
   Languages,
   MapPin,
 } from 'lucide-react'
+import { GlassCard, GlassTabs } from '@/components/liquid-glass'
 import { PROFILE_DATA } from '../data/profileData'
 import { PROJECTS_DATA } from '../data/projectsData'
 import { Lang, ProjectData } from '../types/portfolio'
@@ -173,18 +174,22 @@ export const PracticeIntroSection: React.FC<ProfileSectionProps> = ({
                 className="pointer-events-none absolute -inset-x-6 bottom-0 z-20 h-24 bg-gradient-to-t from-[#05060A] via-[#05060A]/60 to-transparent blur-sm"
               />
 
-              {/* Minimal floating studio signature tag beside lower edge */}
-              <div className="pointer-events-none absolute bottom-3 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-xl border border-white/[0.12] bg-[#06080E]/85 px-3.5 py-2 backdrop-blur-xl sm:bottom-5 sm:left-2 sm:translate-x-0 lg:left-0">
+              {/* Minimal floating Liquid Glass studio signature tag beside lower edge */}
+              <GlassCard
+                tint={0.5}
+                blur={4}
+                className="pointer-events-none absolute bottom-3 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-2xl px-3.5 py-2 sm:bottom-5 sm:left-2 sm:translate-x-0 lg:left-0"
+              >
                 <div className="flex items-center gap-2">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#2EFF7B] shadow-[0_0_8px_#2EFF7B]" />
-                  <span className="font-mono text-[10px] font-semibold tracking-[0.18em] text-zinc-200 uppercase">
+                  <span className="font-mono text-[10px] font-semibold tracking-[0.18em] text-zinc-100 uppercase">
                     {PROFILE_DATA.fullName}
                   </span>
                 </div>
                 <p className="mt-0.5 pl-3.5 font-mono text-[9.5px] tracking-[0.16em] text-[#2EFF7B]/90 uppercase">
                   Digital Interaction · {PROFILE_DATA.year}
                 </p>
-              </div>
+              </GlassCard>
             </div>
           </div>
         </div>
@@ -253,27 +258,22 @@ export const TrajectoryAndAwardsSection: React.FC<ProfileSectionProps> = ({
                 </div>
               </div>
 
-              <div
-                className="flex flex-wrap gap-1.5"
-                role="group"
-                aria-label={lang === 'en' ? 'Filter career by year' : 'Filtrar trayectoria por año'}
-              >
-                {years.map((yr) => (
-                  <button
-                    key={yr}
-                    type="button"
-                    onClick={() => setCareerYearFilter(yr)}
-                    aria-pressed={careerYearFilter === yr}
-                    className={`rounded-lg px-2.5 py-1 font-mono text-[11px] font-semibold tracking-wider transition ${
-                      careerYearFilter === yr
-                        ? 'bg-[#2EFF7B] text-[#05060A] shadow-[0_0_16px_rgba(46,255,123,0.3)]'
-                        : 'border border-white/[0.12] bg-white/[0.02] text-zinc-400 hover:border-white/30 hover:text-white'
-                    }`}
-                  >
-                    {yr === 'ALL' ? (lang === 'en' ? 'ALL' : 'TODO') : yr}
-                  </button>
-                ))}
-              </div>
+              <GlassTabs
+                aria-label={
+                  lang === 'en'
+                    ? 'Filter career by year'
+                    : 'Filtrar trayectoria por año'
+                }
+                size="sm"
+                value={careerYearFilter}
+                onValueChange={setCareerYearFilter}
+                options={years.map((yr) => ({
+                  value: yr,
+                  label: yr === 'ALL' ? (lang === 'en' ? 'ALL' : 'TODO') : yr,
+                }))}
+                highlightClassName="bg-[#157A3F]"
+                className="border border-white/[0.12] bg-black/45 font-mono"
+              />
             </div>
 
             <div className="divide-y divide-white/[0.08] border-y border-white/[0.08]">

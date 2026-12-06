@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowUp, ArrowUpRight, SlidersHorizontal, X } from 'lucide-react'
+import { GlassButton, GlassCard, GlassTabs } from '@/components/liquid-glass'
 import { PROJECTS_DATA } from '../data/projectsData'
 import { Lang, ProjectData } from '../types/portfolio'
 import { AmbientToggle } from './AmbientToggle'
@@ -26,6 +27,11 @@ export interface NavbarProps {
   gestureEnabled?: boolean
   onToggleGesture?: () => void
 }
+
+const LANG_OPTIONS = [
+  { value: 'en', label: 'EN' },
+  { value: 'es', label: 'ES' },
+] as const
 
 export const Navbar: React.FC<NavbarProps> = ({
   lang,
@@ -117,160 +123,159 @@ export const Navbar: React.FC<NavbarProps> = ({
       ref={containerRef}
       className="fixed right-5 bottom-5 z-50 flex flex-col items-end sm:right-6 sm:bottom-6"
     >
-      {/* Expandable Floating Controls & Navigation Panel */}
+      {/* Expandable Liquid Glass Controls & Navigation Panel */}
       <AnimatePresence>
         {menuOpen ? (
-          <motion.nav
+          <motion.div
             id="floating-quick-menu"
+            role="navigation"
             aria-label={lang === 'en' ? 'Quick menu' : 'Menú rápido'}
             initial={{ opacity: 0, y: 12, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.96 }}
-            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-            className="mb-3 w-[252px] origin-bottom-right overflow-hidden rounded-2xl border border-white/[0.12] bg-[#070910]/95 p-3 shadow-[0_24px_64px_rgba(0,0,0,0.82)] backdrop-blur-2xl"
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="mb-3 origin-bottom-right"
           >
-            {/* Navigation Links */}
-            <div className="flex flex-col gap-0.5">
-              {navItems.map((item) => {
-                const isActive = activeSection === item.id
-                return (
-                  <button
-                    key={item.href}
-                    type="button"
-                    onClick={() => handleNavClick(item.href)}
-                    aria-current={isActive ? 'location' : undefined}
-                    className={`group flex items-center justify-between rounded-xl px-3 py-2 text-left font-sans text-xs font-medium transition-colors ${
-                      isActive
-                        ? 'bg-white/[0.08] text-white'
-                        : 'text-zinc-300 hover:bg-white/[0.04] hover:text-white'
-                    }`}
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <span
-                        className="h-1.5 w-1.5 rounded-full transition-opacity"
-                        style={{
-                          backgroundColor: isActive
-                            ? activeAccent
-                            : 'rgba(161, 161, 170, 0.35)',
-                          boxShadow: isActive
-                            ? `0 0 8px ${activeAccent}`
-                            : 'none',
-                        }}
-                        aria-hidden="true"
+            <GlassCard
+              live
+              tint={0.56}
+              blur={5}
+              className="w-[260px] rounded-2xl p-3 text-zinc-100"
+            >
+              {/* Navigation Links */}
+              <div className="flex flex-col gap-0.5">
+                {navItems.map((item) => {
+                  const isActive = activeSection === item.id
+                  return (
+                    <button
+                      key={item.href}
+                      type="button"
+                      onClick={() => handleNavClick(item.href)}
+                      aria-current={isActive ? 'location' : undefined}
+                      className={`group flex items-center justify-between rounded-xl px-3 py-2 text-left font-sans text-xs font-medium transition-colors ${
+                        isActive
+                          ? 'bg-white/[0.1] text-white'
+                          : 'text-zinc-200 hover:bg-white/[0.06] hover:text-white'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <span
+                          className="h-1.5 w-1.5 rounded-full transition-opacity"
+                          style={{
+                            backgroundColor: isActive
+                              ? activeAccent
+                              : 'rgba(212, 212, 216, 0.4)',
+                            boxShadow: isActive
+                              ? `0 0 8px ${activeAccent}`
+                              : 'none',
+                          }}
+                          aria-hidden="true"
+                        />
+                        <span>{item.label[lang]}</span>
+                      </span>
+                      <ArrowUpRight
+                        className="h-3.5 w-3.5 text-zinc-400 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white"
+                        style={{ color: isActive ? activeAccent : undefined }}
                       />
-                      <span>{item.label[lang]}</span>
-                    </span>
-                    <ArrowUpRight
-                      className="h-3.5 w-3.5 text-zinc-500 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-zinc-200"
-                      style={{ color: isActive ? activeAccent : undefined }}
-                    />
-                  </button>
-                )
-              })}
-            </div>
-
-            {/* Divider */}
-            <div className="my-2.5 h-px bg-white/[0.08]" aria-hidden="true" />
-
-            {/* Essential Controls: Audio + Gestures + Language + Back to Top */}
-            <div className="flex flex-col gap-2 px-1">
-              {(onToggleGesture || onToggleSound) ? (
-                <div className="flex items-center gap-1.5">
-                  {onToggleGesture ? (
-                    <GestureToggle
-                      lang={lang}
-                      enabled={gestureEnabled}
-                      onToggle={onToggleGesture}
-                      accentHex={activeAccent}
-                      showLabel
-                    />
-                  ) : null}
-
-                  {onToggleSound ? (
-                    <AmbientToggle
-                      lang={lang}
-                      enabled={soundEnabled}
-                      onToggle={onToggleSound}
-                      accentHex={activeAccent}
-                      showLabel
-                    />
-                  ) : null}
-                </div>
-              ) : null}
-
-              <div className="flex items-center justify-between gap-2">
-                <div
-                  role="group"
-                  aria-label={
-                    lang === 'en' ? 'Language selector' : 'Selector de idioma'
-                  }
-                  className="inline-flex h-8 items-center rounded-xl border border-white/[0.12] bg-black/55 p-0.5"
-                >
-                  <button
-                    type="button"
-                    onClick={() => onToggleLang('en')}
-                    aria-pressed={lang === 'en'}
-                    className={`rounded-[9px] px-2.5 py-1 font-mono text-[10px] font-semibold tracking-wider transition-all ${
-                      lang === 'en'
-                        ? 'bg-[#2EFF7B] text-[#05060A] shadow-[0_0_12px_rgba(46,255,123,0.4)]'
-                        : 'text-zinc-400 hover:text-white'
-                    }`}
-                  >
-                    EN
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onToggleLang('es')}
-                    aria-pressed={lang === 'es'}
-                    className={`rounded-[9px] px-2.5 py-1 font-mono text-[10px] font-semibold tracking-wider transition-all ${
-                      lang === 'es'
-                        ? 'bg-[#8B3DFF] text-white shadow-[0_0_12px_rgba(139,61,255,0.45)]'
-                        : 'text-zinc-400 hover:text-white'
-                    }`}
-                  >
-                    ES
-                  </button>
-                </div>
-
-                {activeSection !== 'hero' ? (
-                  <button
-                    type="button"
-                    onClick={() => handleNavClick('#hero')}
-                    aria-label={lang === 'en' ? 'Back to top' : 'Volver arriba'}
-                    title={lang === 'en' ? 'Back to top' : 'Volver arriba'}
-                    className="inline-flex h-8 items-center gap-1 rounded-xl border border-white/[0.12] bg-white/[0.04] px-2.5 font-mono text-[10px] font-semibold tracking-wider text-zinc-300 uppercase transition hover:border-white/30 hover:text-white"
-                  >
-                    <ArrowUp className="h-3 w-3" />
-                    <span>{lang === 'en' ? 'Top' : 'Inicio'}</span>
-                  </button>
-                ) : null}
+                    </button>
+                  )
+                })}
               </div>
-            </div>
-          </motion.nav>
+
+              {/* Divider */}
+              <div className="my-2.5 h-px bg-white/[0.12]" aria-hidden="true" />
+
+              {/* Essential Controls: Audio + Gestures + Liquid Glass Language Tabs + Top */}
+              <div className="flex flex-col gap-2 px-1">
+                {onToggleGesture || onToggleSound ? (
+                  <div className="flex items-center gap-1.5">
+                    {onToggleGesture ? (
+                      <GestureToggle
+                        lang={lang}
+                        enabled={gestureEnabled}
+                        onToggle={onToggleGesture}
+                        accentHex={activeAccent}
+                        showLabel
+                      />
+                    ) : null}
+
+                    {onToggleSound ? (
+                      <AmbientToggle
+                        lang={lang}
+                        enabled={soundEnabled}
+                        onToggle={onToggleSound}
+                        accentHex={activeAccent}
+                        showLabel
+                      />
+                    ) : null}
+                  </div>
+                ) : null}
+
+                <div className="flex items-center justify-between gap-2">
+                  <GlassTabs<Lang>
+                    aria-label={
+                      lang === 'en' ? 'Language selector' : 'Selector de idioma'
+                    }
+                    size="sm"
+                    value={lang}
+                    onValueChange={onToggleLang}
+                    options={LANG_OPTIONS}
+                    highlightClassName={
+                      lang === 'en' ? 'bg-[#157A3F]' : 'bg-[#8B3DFF]'
+                    }
+                    className="border border-white/[0.12] bg-black/45 font-mono"
+                  />
+
+                  {activeSection !== 'hero' ? (
+                    <button
+                      type="button"
+                      onClick={() => handleNavClick('#hero')}
+                      aria-label={lang === 'en' ? 'Back to top' : 'Volver arriba'}
+                      title={lang === 'en' ? 'Back to top' : 'Volver arriba'}
+                      className="inline-flex h-8 items-center gap-1 rounded-full border border-white/[0.14] bg-white/[0.06] px-2.5 font-mono text-[10px] font-semibold tracking-wider text-zinc-200 uppercase transition hover:border-white/30 hover:text-white"
+                    >
+                      <ArrowUp className="h-3 w-3" />
+                      <span>{lang === 'en' ? 'Top' : 'Inicio'}</span>
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            </GlassCard>
+          </motion.div>
         ) : null}
       </AnimatePresence>
 
-      {/* Bottom-Right Floating Trigger Button with Subtle Scroll Progress Ring */}
-      <button
-        type="button"
-        onClick={() => setMenuOpen((v) => !v)}
-        aria-label={
-          menuOpen
-            ? lang === 'en'
-              ? 'Close quick menu'
-              : 'Cerrar menú rápido'
-            : lang === 'en'
-              ? 'Open quick menu'
-              : 'Abrir menú rápido'
-        }
-        aria-expanded={menuOpen}
-        aria-controls="floating-quick-menu"
-        data-cursor="MENU"
-        className="group relative flex h-12 w-12 items-center justify-center rounded-full border border-white/[0.16] bg-[#070910]/90 text-zinc-100 shadow-[0_12px_36px_rgba(0,0,0,0.65)] backdrop-blur-2xl transition-all duration-300 hover:scale-105 hover:border-white/35 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2EFF7B]"
-      >
-        {/* Circular Scroll Progress Ring */}
+      {/* Bottom-Right Liquid Glass Floating Trigger Button with Scroll Progress Ring */}
+      <div className="relative flex h-12 w-12 items-center justify-center">
+        <GlassButton
+          material="clear"
+          tint={0.2}
+          pull={false}
+          onClick={() => setMenuOpen((v) => !v)}
+          aria-label={
+            menuOpen
+              ? lang === 'en'
+                ? 'Close quick menu'
+                : 'Cerrar menú rápido'
+              : lang === 'en'
+                ? 'Open quick menu'
+                : 'Abrir menú rápido'
+          }
+          aria-expanded={menuOpen}
+          aria-controls="floating-quick-menu"
+          data-cursor="MENU"
+          className="h-12 w-12 px-0 text-zinc-100"
+        >
+          {menuOpen ? (
+            <X className="h-4 w-4" />
+          ) : (
+            <SlidersHorizontal className="h-4 w-4" />
+          )}
+        </GlassButton>
+
+        {/* Circular Scroll Progress Ring overlaid cleanly on trigger */}
         <svg
-          className="pointer-events-none absolute inset-0 h-full w-full -rotate-90"
+          className="pointer-events-none absolute inset-0 z-20 h-full w-full -rotate-90"
           viewBox="0 0 48 48"
           aria-hidden="true"
         >
@@ -296,16 +301,10 @@ export const Navbar: React.FC<NavbarProps> = ({
           />
         </svg>
 
-        {menuOpen ? (
-          <X className="relative z-10 h-4 w-4" />
-        ) : (
-          <SlidersHorizontal className="relative z-10 h-4 w-4" />
-        )}
-
         {/* Active audio/gesture indicator dot */}
         {hasActiveFeature && !menuOpen ? (
           <span
-            className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full"
+            className="pointer-events-none absolute top-1 right-1 z-30 h-2 w-2 rounded-full"
             style={{
               backgroundColor: activeAccent,
               boxShadow: `0 0 8px ${activeAccent}`,
@@ -313,7 +312,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             aria-hidden="true"
           />
         ) : null}
-      </button>
+      </div>
     </div>
   )
 }

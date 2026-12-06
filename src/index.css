@@ -1,6 +1,94 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Syne", sans-serif;
+  --font-sans: "Space Grotesk", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+
+  --color-obsidian: #05060a;
+  --color-void: #05060a;
+  --color-gallery: #090b11;
+  --color-surface: #0d1017;
+  --color-elevated: #121621;
+  --color-neon: #2eff7b;
+  --color-violet: #8b3dff;
+  --color-hairline: rgba(255, 255, 255, 0.09);
+  --color-hairline-strong: rgba(255, 255, 255, 0.16);
+
+  --tracking-editorial: 0.24em;
+  --tracking-micro: 0.18em;
+
+  --animate-pulse-soft: pulse-soft 2.6s ease-in-out infinite;
+  --animate-curtain-line: curtain-line 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  --animate-eq-1: eq-1 0.85s ease-in-out infinite;
+  --animate-eq-2: eq-2 0.72s ease-in-out infinite;
+  --animate-eq-3: eq-3 0.96s ease-in-out infinite;
+  --animate-eq-4: eq-4 0.78s ease-in-out infinite;
+
+  @keyframes pulse-soft {
+    0%, 100% {
+      opacity: 0.55;
+      transform: scale(0.95);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1.08);
+    }
+  }
+
+  @keyframes curtain-line {
+    0% {
+      transform: scaleX(0);
+      opacity: 0.4;
+    }
+    60% {
+      transform: scaleX(1);
+      opacity: 1;
+    }
+    100% {
+      transform: scaleX(1);
+      opacity: 0;
+    }
+  }
+
+  @keyframes eq-1 {
+    0%, 100% {
+      transform: scaleY(0.35);
+    }
+    50% {
+      transform: scaleY(1);
+    }
+  }
+
+  @keyframes eq-2 {
+    0%, 100% {
+      transform: scaleY(0.95);
+    }
+    45% {
+      transform: scaleY(0.3);
+    }
+  }
+
+  @keyframes eq-3 {
+    0%, 100% {
+      transform: scaleY(0.45);
+    }
+    55% {
+      transform: scaleY(0.95);
+    }
+  }
+
+  @keyframes eq-4 {
+    0%, 100% {
+      transform: scaleY(0.75);
+    }
+    40% {
+      transform: scaleY(0.28);
+    }
+  }
+}
 
 :root {
   --bg-obsidian: #05060a;

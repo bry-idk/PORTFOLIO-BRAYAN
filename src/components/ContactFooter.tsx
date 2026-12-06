@@ -1,8 +1,8 @@
 import React, { useState } from 'react'
 import { ArrowUp, ArrowUpRight, Check, Copy, Mail, MapPin } from 'lucide-react'
+import { GlassButton } from '@/components/liquid-glass'
 import { BEHANCE_EXACT_URL, PROFILE_DATA } from '../data/profileData'
 import { Lang } from '../types/portfolio'
-import { Magnetic } from './Magnetic'
 
 export interface ContactFooterProps {
   lang: Lang
@@ -59,18 +59,19 @@ export const ContactFooter: React.FC<ContactFooterProps> = ({
             </span>
           </div>
 
-          <Magnetic strength={0.28}>
-            <button
-              type="button"
-              onClick={handleBackToTop}
-              data-cursor="TOP"
-              aria-label={lang === 'en' ? 'Back to top' : 'Volver arriba'}
-              className="group inline-flex items-center gap-2 rounded-full border border-white/[0.14] bg-white/[0.03] px-4 py-2 font-mono text-[10.5px] font-semibold tracking-[0.18em] text-zinc-300 uppercase transition duration-300 hover:border-[#2EFF7B]/60 hover:bg-[#2EFF7B]/10 hover:text-white"
-            >
-              <span>{lang === 'en' ? 'Top' : 'Inicio'}</span>
-              <ArrowUp className="h-3.5 w-3.5 text-[#2EFF7B] transition-transform duration-300 group-hover:-translate-y-0.5" />
-            </button>
-          </Magnetic>
+          <GlassButton
+            material="clear"
+            size="sm"
+            tint={0.16}
+            onClick={handleBackToTop}
+            icon={<ArrowUp className="h-3.5 w-3.5 text-[#2EFF7B]" />}
+            iconPosition="end"
+            data-cursor="TOP"
+            aria-label={lang === 'en' ? 'Back to top' : 'Volver arriba'}
+            className="font-mono text-[10.5px] font-semibold tracking-[0.18em] text-zinc-200 uppercase"
+          >
+            {lang === 'en' ? 'Top' : 'Inicio'}
+          </GlassButton>
         </div>
 
         {/* Monumental Editorial Closing Statement */}

@@ -1055,27 +1055,19 @@ const SpatialParticles: React.FC<SceneProps> = ({
         <bufferGeometry key={lowPower ? 'bokeh-low' : 'bokeh-high'}>
           <bufferAttribute
             attach="attributes-position"
-            count={tier3Data.positions.length / 3}
-            array={tier3Data.positions}
-            itemSize={3}
+            args={[tier3Data.positions, 3]}
           />
           <bufferAttribute
             attach="attributes-aScale"
-            count={tier3Data.scales.length}
-            array={tier3Data.scales}
-            itemSize={1}
+            args={[tier3Data.scales, 1]}
           />
           <bufferAttribute
             attach="attributes-aPhase"
-            count={tier3Data.phases.length}
-            array={tier3Data.phases}
-            itemSize={1}
+            args={[tier3Data.phases, 1]}
           />
           <bufferAttribute
             attach="attributes-aRandom"
-            count={tier3Data.randoms.length / 3}
-            array={tier3Data.randoms}
-            itemSize={3}
+            args={[tier3Data.randoms, 3]}
           />
         </bufferGeometry>
         <shaderMaterial
@@ -1094,27 +1086,19 @@ const SpatialParticles: React.FC<SceneProps> = ({
         <bufferGeometry key={lowPower ? 'motes-low' : 'motes-high'}>
           <bufferAttribute
             attach="attributes-position"
-            count={tier1Data.positions.length / 3}
-            array={tier1Data.positions}
-            itemSize={3}
+            args={[tier1Data.positions, 3]}
           />
           <bufferAttribute
             attach="attributes-aScale"
-            count={tier1Data.scales.length}
-            array={tier1Data.scales}
-            itemSize={1}
+            args={[tier1Data.scales, 1]}
           />
           <bufferAttribute
             attach="attributes-aPhase"
-            count={tier1Data.phases.length}
-            array={tier1Data.phases}
-            itemSize={1}
+            args={[tier1Data.phases, 1]}
           />
           <bufferAttribute
             attach="attributes-aRandom"
-            count={tier1Data.randoms.length / 3}
-            array={tier1Data.randoms}
-            itemSize={3}
+            args={[tier1Data.randoms, 3]}
           />
         </bufferGeometry>
         <shaderMaterial
@@ -1133,27 +1117,19 @@ const SpatialParticles: React.FC<SceneProps> = ({
         <bufferGeometry key={lowPower ? 'embers-low' : 'embers-high'}>
           <bufferAttribute
             attach="attributes-position"
-            count={tier2Data.positions.length / 3}
-            array={tier2Data.positions}
-            itemSize={3}
+            args={[tier2Data.positions, 3]}
           />
           <bufferAttribute
             attach="attributes-aScale"
-            count={tier2Data.scales.length}
-            array={tier2Data.scales}
-            itemSize={1}
+            args={[tier2Data.scales, 1]}
           />
           <bufferAttribute
             attach="attributes-aPhase"
-            count={tier2Data.phases.length}
-            array={tier2Data.phases}
-            itemSize={1}
+            args={[tier2Data.phases, 1]}
           />
           <bufferAttribute
             attach="attributes-aRandom"
-            count={tier2Data.randoms.length / 3}
-            array={tier2Data.randoms}
-            itemSize={3}
+            args={[tier2Data.randoms, 3]}
           />
         </bufferGeometry>
         <shaderMaterial

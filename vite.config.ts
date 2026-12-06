@@ -1,3 +1,5 @@
+import path from 'node:path'
+import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 
@@ -8,9 +10,12 @@ const base =
 
 export default defineConfig({
   base,
-  plugins: [react()],
+  plugins: [tailwindcss(), react()],
   publicDir: 'public',
   resolve: {
+    alias: {
+      '@': path.resolve(__dirname, './src'),
+    },
     dedupe: ['three'],
   },
   build: {

@@ -160,9 +160,9 @@ describe('Portfolio Interactive UI & Bilingual EN/ES Switcher', () => {
       .filter((a) => a.getAttribute('href') === BEHANCE_EXACT_URL)
     expect(behanceLinks.length).toBeGreaterThanOrEqual(2)
 
-    // Open floating bottom-right quick menu and switch to ES
+    // Open floating bottom-right quick menu and switch to ES (GlassTabs radio)
     fireEvent.click(screen.getByRole('button', { name: /Open quick menu/i }))
-    const esBtn = screen.getByRole('button', { name: 'ES' })
+    const esBtn = screen.getByRole('radio', { name: 'ES' })
     fireEvent.click(esBtn)
 
     expect(
@@ -173,19 +173,19 @@ describe('Portfolio Interactive UI & Bilingual EN/ES Switcher', () => {
     ).toBeInTheDocument()
 
     // Switch back to EN
-    const enBtn = screen.getByRole('button', { name: 'EN' })
+    const enBtn = screen.getByRole('radio', { name: 'EN' })
     fireEvent.click(enBtn)
     expect(screen.getByText(/AWARDS & RECOGNITIONS/i)).toBeInTheDocument()
   })
 
   it('filters Career Overview by year cleanly without losing entries on reset', () => {
     render(<App />)
-    const btn2026 = screen.getByRole('button', { name: '2026' })
+    const btn2026 = screen.getByRole('radio', { name: '2026' })
     fireEvent.click(btn2026)
     expect(screen.getByText(/Spatial Experience Director/i)).toBeInTheDocument()
     expect(screen.queryByText(/Nexia Studios/i)).not.toBeInTheDocument()
 
-    const btnAll = screen.getByRole('button', { name: 'ALL' })
+    const btnAll = screen.getByRole('radio', { name: 'ALL' })
     fireEvent.click(btnAll)
     expect(screen.getByText(/Nexia Studios/i)).toBeInTheDocument()
   })
@@ -193,7 +193,7 @@ describe('Portfolio Interactive UI & Bilingual EN/ES Switcher', () => {
   it('persists ES language selection across remounts and opens/navigates/closes the media lightbox', async () => {
     const { unmount } = render(<App />)
     fireEvent.click(screen.getByRole('button', { name: /Open quick menu/i }))
-    fireEvent.click(screen.getByRole('button', { name: 'ES' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'ES' }))
     expect(window.localStorage.getItem('bma-portfolio-lang')).toBe('es')
     unmount()
 
@@ -268,11 +268,11 @@ describe('Portfolio Interactive UI & Bilingual EN/ES Switcher', () => {
       { timeout: 6000 }
     )
     expect(
-      screen.getByText(/Requires HTTPS\/localhost & webcam/i)
+      await screen.findByText(/Requires HTTPS\/localhost & webcam/i)
     ).toBeInTheDocument()
 
     // Live EN -> ES toggle keeps HUD mounted and translates all labels
-    fireEvent.click(screen.getByRole('button', { name: 'ES' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'ES' }))
     expect(screen.getByText(/Gestos Aire/i)).toBeInTheDocument()
     expect(
       screen.getByText(/Requiere HTTPS\/localhost y webcam/i)
