@@ -84,12 +84,12 @@ body {
   background-size: 180px 180px;
 }
 
-/* Soft legibility vignette behind hero typography over live WebGL canvas */
+/* Soft legibility vignette behind centered hero typography over live WebGL canvas */
 .hero-legibility-scrim {
   background: radial-gradient(
-    ellipse 85% 75% at 24% 48%,
-    rgba(5, 6, 10, 0.82) 0%,
-    rgba(5, 6, 10, 0.56) 52%,
+    ellipse 78% 70% at 50% 48%,
+    rgba(5, 6, 10, 0.8) 0%,
+    rgba(5, 6, 10, 0.5) 52%,
     rgba(5, 6, 10, 0) 100%
   );
 }
@@ -97,10 +97,10 @@ body {
 @media (max-width: 1023px) {
   .hero-legibility-scrim {
     background: radial-gradient(
-      ellipse 100% 70% at 50% 34%,
+      ellipse 95% 72% at 50% 46%,
       rgba(5, 6, 10, 0.84) 0%,
-      rgba(5, 6, 10, 0.62) 55%,
-      rgba(5, 6, 10, 0.12) 100%
+      rgba(5, 6, 10, 0.58) 55%,
+      rgba(5, 6, 10, 0.1) 100%
     );
   }
 }
@@ -188,6 +188,92 @@ body {
 
 .animate-editorial-up {
   animation: editorialRevealUp 0.65s var(--ease-editorial) both;
+}
+
+/* Spatial shader-inspired hero display title effects */
+@keyframes heroFluidFlow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes heroSpecularSweep {
+  0% {
+    background-position: 120% 50%;
+  }
+  50% {
+    background-position: -20% 50%;
+  }
+  100% {
+    background-position: 120% 50%;
+  }
+}
+
+.hero-title-stage {
+  transform: perspective(1200px) rotateX(var(--hero-rx, 0deg))
+    rotateY(var(--hero-ry, 0deg));
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.hero-title-specular {
+  background-image: linear-gradient(
+    112deg,
+    #e4e4e7 0%,
+    #ffffff 38%,
+    #b7ffd0 50%,
+    #ffffff 62%,
+    #d4d4d8 100%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: heroSpecularSweep 11s ease-in-out infinite;
+  filter: drop-shadow(0 8px 28px rgba(0, 0, 0, 0.58));
+}
+
+.hero-title-fluid {
+  background-image: linear-gradient(
+    96deg,
+    #2eff7b 0%,
+    #a7ffcb 28%,
+    #ffffff 48%,
+    #b68cff 72%,
+    #2eff7b 100%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: heroFluidFlow 9s ease-in-out infinite;
+  filter: drop-shadow(0 0 26px rgba(46, 255, 123, 0.34))
+    drop-shadow(0 8px 28px rgba(0, 0, 0, 0.6));
+}
+
+.hero-title-chrome {
+  background-image: linear-gradient(
+    115deg,
+    #d4d4d8 0%,
+    #ffffff 28%,
+    #8b3dff 48%,
+    #c7ffd9 56%,
+    #e4e4e7 74%,
+    #9ca3af 100%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: heroSpecularSweep 13s ease-in-out infinite;
+  filter: drop-shadow(0 0 22px rgba(139, 61, 255, 0.24))
+    drop-shadow(0 8px 28px rgba(0, 0, 0, 0.6));
 }
 
 @media (prefers-reduced-motion: reduce) {

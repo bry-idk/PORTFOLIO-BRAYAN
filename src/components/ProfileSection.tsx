@@ -94,38 +94,87 @@ export const PracticeIntroSection: React.FC<ProfileSectionProps> = ({
             </div>
           </div>
 
-          {/* Right: Open, Borderless PNG Cutout Portrait (no poster enclosure) */}
+          {/* Right: Open, Atmospheric-Blended Cutout Portrait */}
           <div className="relative flex min-w-0 items-end justify-center self-end lg:col-span-5 lg:justify-end">
-            <div className="relative flex w-full max-w-[440px] items-end justify-center lg:justify-end">
-              {/* Unboxed volumetric studio backlight (wide radial aura so no box clip occurs) */}
+            <div className="relative flex w-full max-w-[460px] items-end justify-center lg:justify-end">
+              {/* Deep obsidian depth bed so bright highlights integrate into the fluid field */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -top-4 left-1/2 h-[390px] w-[390px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(139,61,255,0.30)_0%,rgba(46,255,123,0.14)_44%,transparent_70%)] blur-3xl sm:h-[430px] sm:w-[430px] lg:left-[58%]"
+                className="pointer-events-none absolute -inset-x-8 -top-6 -bottom-4 rounded-full bg-[radial-gradient(ellipse_62%_68%_at_54%_52%,rgba(5,6,10,0.88)_0%,rgba(5,6,10,0.58)_46%,transparent_76%)] blur-xl"
+              />
+              {/* Volumetric studio rim-backlight matching hair violet & WebGL emerald */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-6 left-1/2 h-[380px] w-[380px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle_at_42%_34%,rgba(139,61,255,0.34)_0%,rgba(46,255,123,0.16)_44%,transparent_72%)] blur-3xl sm:h-[430px] sm:w-[430px] lg:left-[56%]"
               />
               {/* Subtle open orbital silhouette ring */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute top-10 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full border border-white/[0.08] shadow-[inset_0_0_40px_rgba(46,255,123,0.05)] sm:h-80 sm:w-80 lg:left-[58%]"
+                className="pointer-events-none absolute top-10 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full border border-white/[0.07] shadow-[inset_0_0_48px_rgba(46,255,123,0.06)] sm:h-80 sm:w-80 lg:left-[56%]"
               />
 
-              {/* Free-standing PNG cutout portrait anchored cleanly at the section baseline */}
-              <img
-                src={mediaUrl(PROFILE_DATA.portraitUrl)}
-                alt={PROFILE_DATA.fullName}
-                decoding="async"
-                className="relative z-10 h-[370px] w-auto object-contain object-bottom sm:h-[450px] lg:h-[510px]"
+              {/* Composited portrait wrapper with feathered mask + atmospheric edge shading */}
+              <div
+                className="relative z-10 flex items-end justify-center"
                 style={{
                   maskImage:
-                    'linear-gradient(to bottom, #000 0%, #000 88%, transparent 100%), linear-gradient(to right, #000 0%, #000 91%, transparent 100%)',
+                    'radial-gradient(ellipse 68% 78% at 50% 42%, #000 54%, rgba(0,0,0,0.78) 76%, transparent 100%), linear-gradient(to bottom, #000 0%, #000 66%, rgba(0,0,0,0.58) 84%, transparent 99%)',
                   WebkitMaskImage:
-                    'linear-gradient(to bottom, #000 0%, #000 88%, transparent 100%), linear-gradient(to right, #000 0%, #000 91%, transparent 100%)',
+                    'radial-gradient(ellipse 68% 78% at 50% 42%, #000 54%, rgba(0,0,0,0.78) 76%, transparent 100%), linear-gradient(to bottom, #000 0%, #000 66%, rgba(0,0,0,0.58) 84%, transparent 99%)',
                   maskComposite: 'intersect',
                   WebkitMaskComposite: 'source-in',
                 }}
+              >
+                {/* Soft blurred silhouette aura behind the sharp cutout to eliminate hard cutout seams */}
+                <img
+                  src={mediaUrl(PROFILE_DATA.portraitUrl)}
+                  alt=""
+                  aria-hidden="true"
+                  decoding="async"
+                  className="pointer-events-none absolute inset-0 h-full w-full scale-[1.03] object-contain object-bottom opacity-45 blur-[14px] brightness-[0.45] saturate-150 select-none"
+                />
+
+                {/* Primary color-graded cutout portrait */}
+                <img
+                  src={mediaUrl(PROFILE_DATA.portraitUrl)}
+                  alt={PROFILE_DATA.fullName}
+                  decoding="async"
+                  className="relative z-10 h-[370px] w-auto object-contain object-bottom sm:h-[450px] lg:h-[510px]"
+                  style={{
+                    filter:
+                      'brightness(0.86) contrast(1.07) saturate(0.95) drop-shadow(0 18px 34px rgba(3, 5, 10, 0.85)) drop-shadow(0 0 24px rgba(46, 255, 123, 0.14)) drop-shadow(-8px -6px 26px rgba(139, 61, 255, 0.16))',
+                  }}
+                />
+
+                {/* Ambient environmental light-wrap (emerald + violet spill over outer highlights) */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 z-20 mix-blend-soft-light"
+                  style={{
+                    background:
+                      'radial-gradient(ellipse 75% 70% at 50% 35%, transparent 32%, rgba(46, 255, 123, 0.24) 72%, rgba(139, 61, 255, 0.32) 100%)',
+                  }}
+                />
+
+                {/* Outer edge vignette darkening so shoulders & lower torso melt into obsidian */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 z-20"
+                  style={{
+                    background:
+                      'radial-gradient(ellipse 56% 58% at 50% 36%, transparent 48%, rgba(5, 6, 10, 0.55) 78%, rgba(5, 6, 10, 0.92) 100%), linear-gradient(to top, rgba(5, 6, 10, 0.92) 0%, rgba(5, 6, 10, 0.45) 20%, transparent 44%)',
+                  }}
+                />
+              </div>
+
+              {/* Seamless bottom atmospheric mist anchoring portrait into the section edge */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-x-6 bottom-0 z-20 h-24 bg-gradient-to-t from-[#05060A] via-[#05060A]/60 to-transparent blur-sm"
               />
 
               {/* Minimal floating studio signature tag beside lower edge */}
-              <div className="pointer-events-none absolute bottom-3 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-xl border border-white/[0.12] bg-[#06080E]/85 px-3.5 py-2 backdrop-blur-xl sm:bottom-5 sm:left-2 sm:translate-x-0 lg:left-0">
+              <div className="pointer-events-none absolute bottom-3 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-xl border border-white/[0.12] bg-[#06080E]/85 px-3.5 py-2 backdrop-blur-xl sm:bottom-5 sm:left-2 sm:translate-x-0 lg:left-0">
                 <div className="flex items-center gap-2">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#2EFF7B] shadow-[0_0_8px_#2EFF7B]" />
                   <span className="font-mono text-[10px] font-semibold tracking-[0.18em] text-zinc-200 uppercase">

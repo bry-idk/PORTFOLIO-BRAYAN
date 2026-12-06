@@ -129,7 +129,7 @@ const NOTAS_LANES = [
 ]
 
 const MODE_TELEMETRY: Record<ProjectData['theme']['labMode'], string> = {
-  palenque: 'VOL · RAYS',
+  palenque: 'OCCL · GODRAYS',
   kane: 'OSC · SONAR',
   sogno: 'LIDAR · 3X3',
   notas: 'SYNTH · 4CH',
@@ -751,7 +751,7 @@ export const InteractiveProjectLab: React.FC<InteractiveProjectLabProps> = ({
 
       {/* Shader Canvas Viewport */}
       <div
-        data-cursor="DRAG / MOVE"
+        data-cursor={mode === 'palenque' ? 'LIGHT' : 'MOVE'}
         style={{
           touchAction: 'pan-y',
           boxShadow: `inset 0 0 0 1px rgba(255,255,255,0.06), 0 0 36px -14px ${project.theme.glowRgba}`,

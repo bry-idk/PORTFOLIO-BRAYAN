@@ -151,84 +151,121 @@ const LAB_SHADER_COMMON = /* glsl */ `
 `
 
 const MODE_MAIN_BODIES: Record<number, string> = {
-  // MODE 0: Crónicas de Palenque — Volumetric Canopy God-Rays & 3-Layer Bokeh
+  // MODE 0: Crónicas de Palenque — Real Screen-Space Volumetric Occlusion, Scene-Adaptive Relighting & Awakened Memory Spores
   0: /* glsl */ `
     float sunIntensity = clamp(uParamA, 0.0, 1.0);
-    float heatWave = exp(-distM * 2.2) * (0.0018 + sunIntensity * 0.0035 + velMag * 0.002);
-    vec2 breezeOffset = vel * exp(-distM * 2.5) * 0.008;
-    vec2 waveUv = uv + breezeOffset + vec2(
-      sin(uv.y * 9.5 + uTime * 1.15) * heatWave,
-      cos(uv.x * 7.8 + uTime * 0.90) * heatWave
-    );
 
-    vec3 baseSrgb = sampleCover(waveUv);
+    // Subtle 2.5D depth parallax & micro-breeze without watery distortion
+    vec2 parallaxShift = (m - 0.5) * 0.012 + vel * exp(-distM * 2.8) * 0.004;
+    vec2 microBreeze = vec2(
+      sin(uv.y * 5.2 + uTime * 0.85) * 0.0007,
+      cos(uv.x * 4.4 + uTime * 0.70) * 0.0005
+    );
+    vec2 sceneUv = clamp(uv + parallaxShift + microBreeze, 0.002, 0.998);
+
+    vec3 baseSrgb = sampleCover(sceneUv);
     vec3 baseLin = toLinear(baseSrgb);
     float baseLuma = lumaOf(baseSrgb);
-    vec3 bloomLin = sampleOpticalBloom(waveUv, texel, 0.52);
 
-    // Cursor-steered warm volumetric lantern illumination on estimated normals
-    vec3 N = estimateNormal(waveUv, texel * 1.4, baseLuma, 3.4);
-    vec3 lightData = cursorLightSpecRim(N, uv, m, aspect, 28.0, 2.6);
-    float lanternFalloff = exp(-distM * (2.05 - sunIntensity * 0.72));
+    // Scene-adaptive color temperature (cool moonlit indigo/emerald on Night Forest, golden amber on Sunlit Canopy)
+    vec3 skyProbe = sampleCover(vec2(0.5, 0.84));
+    vec3 sourceProbe = sampleCover(m);
+    float sceneWarmth = clamp((skyProbe.r - skyProbe.b) * 1.45 + 0.52, 0.0, 1.0);
+    float sourceOpenness = smoothstep(0.30, 0.82, lumaOf(sourceProbe));
 
-    // Wet-surface glossy specular reflection
-    float wetness = invSmoothstep(0.15, 0.75, uv.y) * 0.65 + 0.35;
-    vec3 wetSpec = mix(vec3(1.0, 0.80, 0.42), vec3(0.32, 0.96, 0.68), 0.22) *
-      lightData.y * wetness * (0.45 + sunIntensity * 0.55) * lanternFalloff;
-    vec3 rimBounce = vec3(0.18, 0.92, 0.58) * lightData.z * (0.28 + sunIntensity * 0.32);
+    vec3 warmBeamTint = vec3(1.0, 0.72, 0.34);
+    vec3 coolBeamTint = vec3(0.46, 0.88, 1.0);
+    vec3 bioEmerald = vec3(0.18, 0.96, 0.62);
+    vec3 beamColor = mix(coolBeamTint, warmBeamTint, sceneWarmth);
+    beamColor = mix(beamColor, normalize(toLinear(sourceProbe) + vec3(0.08)) * 1.35, 0.32);
 
-    // Dramatic volumetric god-ray light shafts with dappled canopy occlusion
-    vec2 rayDir = deltaM / (distM + 0.0001);
-    float angle = atan(rayDir.y, rayDir.x);
-    float canopySway = sin(uTime * 0.42) * 0.18 + vel.x * 0.25;
-    float canopyOcclusion = smoothstep(
-      0.20,
-      0.84,
-      fbm2(uv * vec2(4.0 * aspect, 4.0) + vec2(canopySway, -uTime * 0.06))
-    );
-    float rayNoise = fbm2(vec2(angle * 4.5 + uTime * 0.10 + canopySway * 0.35, distM * 1.6 - uTime * 0.22));
-    float rayFine = 0.5 + 0.5 * sin(angle * 11.0 - uTime * 0.35 + rayNoise * 3.2);
-    float shafts = pow(clamp(rayNoise * 0.72 + rayFine * 0.38, 0.0001, 1.0), 2.1) *
-      mix(0.45, 1.18, canopyOcclusion);
-    float sunCore = exp(-distM * 6.8) * (0.34 + sunIntensity * 0.56);
+    // 16-tap Interleaved Gradient Noise screen-space volumetric occlusion ray-march (real silhouette shafts, zero banding)
+    float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    vec2 marchStep = (m - sceneUv) * (0.72 / 16.0);
+    vec2 marchUv = sceneUv + marchStep * ign;
+    vec3 volAccum = vec3(0.0);
+    float decay = 1.0;
 
-    vec3 sunGold = mix(vec3(1.0, 0.58, 0.14), vec3(1.0, 0.90, 0.58), clamp(sunCore * 1.4, 0.0, 1.0));
-    vec3 canopyEmerald = vec3(0.10, 0.88, 0.52);
-    vec3 godRay = sunGold * (shafts * (0.42 + sunIntensity * 0.92) * lanternFalloff + sunCore * 0.62);
+    for (int s = 0; s < 16; s++) {
+      vec3 sCol = sampleCover(marchUv);
+      float sLuma = lumaOf(sCol);
+      float skyPass = smoothstep(0.52, 0.90, sLuma);
+      volAccum += mix(toLinear(sCol), beamColor, 0.42) * skyPass * decay;
+      decay *= 0.885;
+      marchUv += marchStep;
+    }
+    volAccum *= (1.0 / 8.2);
 
-    // Unified 3-depth-layer parallax particle loop (far fireflies, mid pollen, near bokeh)
-    vec3 particles = vec3(0.0);
-    for (int i = 0; i < 9; i++) {
+    // Forward-scattering phase & highlight protection (prevents blown-out white halos around canopies)
+    float scatterPhase = exp(-distM * 1.45) * 0.74 + exp(-distM * 0.55) * 0.26;
+    float highlightGuard = 1.0 - smoothstep(0.76, 0.99, baseLuma) * 0.72;
+    float rayPower = (0.18 + sunIntensity * 0.78) * scatterPhase * highlightGuard;
+    vec3 volumetricShafts = volAccum * beamColor * rayPower * 1.55;
+
+    // Gentle optical light-source core & anamorphic cinema streak only when steering over open light/sky
+    float coreGlow = exp(-distM * 8.5) * (0.14 + 0.34 * sourceOpenness) * (0.35 + sunIntensity * 0.65);
+    float anamorphicStreak = exp(-abs(deltaM.y) * 28.0) * exp(-abs(deltaM.x) * 3.4) *
+      sourceOpenness * (0.10 + sunIntensity * 0.24);
+    vec3 opticalFlare = beamColor * (coreGlow + anamorphicStreak * 0.85);
+
+    // Screen-space surface relighting, wet floor specular & delicate silhouette rim-bounce
+    vec3 N = estimateNormal(sceneUv, texel * 1.4, baseLuma, 2.8);
+    vec3 lightData = cursorLightSpecRim(N, uv, m, aspect, 36.0, 2.9);
+    float lanternFalloff = exp(-distM * (2.35 - sunIntensity * 0.55));
+    float groundWetness = invSmoothstep(0.08, 0.55, uv.y) * 0.78 + 0.22;
+
+    vec3 wetSpec = mix(beamColor, vec3(1.0, 0.92, 0.78), 0.35) *
+      lightData.y * groundWetness * lanternFalloff * (0.28 + sunIntensity * 0.46) * highlightGuard;
+    vec3 rimBounce = mix(bioEmerald, beamColor, sceneWarmth * 0.55) *
+      lightData.z * smoothstep(0.16, 0.68, baseLuma) * lanternFalloff * (0.20 + sunIntensity * 0.24);
+
+    // Soft controlled highlight bloom (strict high threshold so shadows stay rich)
+    vec3 bloomLin = sampleOpticalBloom(sceneUv, texel * 1.2, 0.68) * (0.16 + sunIntensity * 0.14);
+
+    // 16-particle multi-depth bioluminescent memory spore & firefly field awakened by pointer
+    vec3 spores = vec3(0.0);
+    for (int i = 0; i < 16; i++) {
       float fi = float(i);
-      float isMid = step(2.5, fi) * (1.0 - step(5.5, fi));
-      float isNear = step(5.5, fi);
-      float parallax = mix(0.035, mix(0.095, 0.175, isNear), step(2.5, fi));
-      float speed = mix(0.020, mix(0.044, 0.062, isNear), step(2.5, fi));
+      float isFar = 1.0 - step(5.5, fi);
+      float isNear = step(12.5, fi);
+      float isMid = (1.0 - isFar) * (1.0 - isNear);
+      float parallax = mix(0.025, mix(0.065, 0.135, isNear), 1.0 - isFar);
+      float speed = mix(0.014, mix(0.028, 0.044, isNear), 1.0 - isFar);
 
-      vec2 pPos = vec2(
-        fract(0.19 * fi + 0.07 + sin(uTime * (0.32 + 0.06 * fi) + fi * 2.1) * (0.06 + 0.04 * isNear) + (m.x - 0.5) * parallax - vel.x * parallax * 0.35),
-        fract(0.23 * fi + uTime * speed + (m.y - 0.5) * parallax * 0.55)
+      vec2 basePos = vec2(
+        fract(0.137 * fi + 0.09 + sin(uTime * (0.26 + 0.045 * mod(fi, 5.0)) + fi * 2.3) * (0.045 + 0.03 * isNear) + (m.x - 0.5) * parallax),
+        fract(0.193 * fi + 0.12 + uTime * speed + (m.y - 0.5) * parallax * 0.5)
       );
+
+      // Gentle cursor wake & swirl around pointer
+      vec2 toCursor = (basePos - m) * vec2(aspect, 1.0);
+      float cursorDist = length(toCursor);
+      float wake = exp(-cursorDist * 3.6);
+      vec2 swirl = vec2(-toCursor.y / max(aspect, 0.5), toCursor.x) * wake * (0.022 + velMag * 0.018);
+      vec2 pPos = basePos + swirl - vel * wake * 0.018;
+
       float pd = length((uv - pPos) * vec2(aspect, 1.0));
-      float twinkle = 0.55 + 0.45 * sin(uTime * (2.2 + fi * 0.45) + fi * 1.9);
+      float pulse = 0.52 + 0.48 * sin(uTime * (1.8 + mod(fi, 6.0) * 0.42) + fi * 1.7);
+      float awakenBoost = 1.0 + wake * (1.15 + sunIntensity * 0.65);
 
-      float farGlow = (1.0 - isMid - isNear) * (exp(-pd * 62.0) * 0.95 + exp(-pd * 18.0) * 0.20);
-      float midGlow = isMid * (exp(-pd * 40.0) + exp(-pd * 14.0) * 0.25);
-      float nearBokeh = isNear * bokehDisc(pd, 0.038 + 0.014 * mod(fi, 3.0)) * 0.52;
+      float farDot = isFar * (exp(-pd * 95.0) * 0.95 + exp(-pd * 28.0) * 0.16);
+      float midDot = isMid * (exp(-pd * 64.0) * 1.05 + exp(-pd * 19.0) * 0.22);
+      float nearBokeh = isNear * bokehDisc(pd, 0.028 + 0.010 * mod(fi, 3.0)) * 0.34;
 
-      vec3 pTint = mix(
-        canopyEmerald,
-        mix(mix(canopyEmerald, sunGold, 0.68), mix(sunGold, vec3(0.45, 1.0, 0.72), mod(fi, 2.0) * 0.45), isNear),
-        step(2.5, fi)
+      vec3 sporeTint = mix(
+        mix(bioEmerald, coolBeamTint, mod(fi, 2.0) * 0.45),
+        mix(warmBeamTint, bioEmerald, mod(fi, 3.0) * 0.25),
+        sceneWarmth * 0.72 + mod(fi, 2.0) * 0.28
       );
-      particles += pTint * (farGlow + midGlow + nearBokeh) * twinkle * (0.50 + sunIntensity * 0.50);
+      spores += sporeTint * (farDot + midDot + nearBokeh) * pulse * awakenBoost * (0.38 + sunIntensity * 0.52);
     }
 
-    vec3 lanternLit = baseLin * (0.64 + lanternFalloff * (0.42 + lightData.x * 0.48) * (0.72 + sunIntensity * 0.52));
-    hdrCol = lanternLit + bloomLin * (0.36 + sunIntensity * 0.26) + godRay + wetSpec + rimBounce + particles;
-    vigStrength = 0.34;
-    grainStrength = 0.024;
-    exposure = 0.90;
+    // Preserve deep original artwork shadows while adding directional lantern life
+    vec3 relitBase = baseLin * (0.84 + lanternFalloff * (0.18 + lightData.x * 0.26) * (0.60 + sunIntensity * 0.45));
+    hdrCol = relitBase + bloomLin + volumetricShafts + opticalFlare + wetSpec + rimBounce + spores;
+    vigStrength = 0.28;
+    grainStrength = 0.018;
+    exposure = 0.94;
   `,
 
   // MODE 1: Kane no Hibiki — Subtle Brick Relief, Ukiyo-e Ink Ripples & Sakura/Ash

@@ -102,6 +102,9 @@ describe('Portfolio Interactive UI & Bilingual EN/ES Switcher', () => {
     expect(
       screen.getByText(/My artistic practice explores individual and collective memory/i)
     ).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { level: 2, name: /FEATURED PROJECTS/i })
+    ).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /Crónicas de Palenque/i })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /Kane no Hibiki/i })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /^SOGNO$/i })).toBeInTheDocument()
@@ -146,6 +149,7 @@ describe('Portfolio Interactive UI & Bilingual EN/ES Switcher', () => {
       screen.queryByRole('complementary', { name: /Selected works index/i })
     ).not.toBeInTheDocument()
     const heroEl = document.getElementById('hero')
+    expect(heroEl?.textContent).toMatch(/GAME DEV/i)
     expect(heroEl?.textContent).not.toMatch(/WEBGL \/ GLSL FIELD LIVE/i)
     expect(heroEl?.textContent).not.toMatch(/DIGITAL INTERACTION · 2026/i)
     expect(heroEl?.textContent).not.toMatch(/Practice & Bio/i)

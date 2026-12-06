@@ -16,8 +16,8 @@ export const PROFILE_DATA: ProfileData = {
     es: '¡HOLA! HELLO! SOY BRAYAN',
   },
   headlineTag: {
-    en: 'CREATIVE TECHNOLOGIST · XR / PROJECTION MAPPING / REAL-TIME 3D',
-    es: 'TECNÓLOGO CREATIVO · XR / PROJECTION MAPPING / 3D EN TIEMPO REAL',
+    en: 'CREATIVE TECHNOLOGIST · XR / PROJECTION MAPPING / REAL-TIME 3D / GAME DEV',
+    es: 'TECNÓLOGO CREATIVO · XR / PROJECTION MAPPING / 3D EN TIEMPO REAL / GAME DEV',
   },
   portraitUrl: '/media/profile/brayan-portrait.webp',
   bioStatement: {
