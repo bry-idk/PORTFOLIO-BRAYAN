@@ -10,7 +10,8 @@ import {
   Languages,
   MapPin,
 } from 'lucide-react'
-import { GlassCard, GlassTabs } from '@/components/liquid-glass'
+import { GlassTabs } from '@/components/liquid-glass'
+import { LiquidGlassPanel } from './LiquidGlassPanel'
 import { PROFILE_DATA } from '../data/profileData'
 import { PROJECTS_DATA } from '../data/projectsData'
 import { Lang, ProjectData } from '../types/portfolio'
@@ -67,32 +68,39 @@ export const PracticeIntroSection: React.FC<ProfileSectionProps> = ({
               {PROFILE_DATA.bioStatement[lang]}
             </p>
 
-            {/* Architectural Metadata Strip */}
-            <div className="grid gap-px overflow-hidden rounded-2xl border border-white/[0.09] bg-white/[0.08] sm:grid-cols-2">
-              <div className="flex items-center gap-3 bg-[#070910]/90 px-4 py-3.5">
-                <Languages className="h-4 w-4 shrink-0 text-[#2EFF7B]" />
-                <div className="min-w-0">
-                  <p className="font-mono text-[9.5px] tracking-[0.2em] text-zinc-500 uppercase">
-                    {lang === 'en' ? 'Languages' : 'Idiomas'}
-                  </p>
-                  <p className="mt-0.5 font-mono text-xs text-zinc-200">
-                    {PROFILE_DATA.languages[lang]}
-                  </p>
+            {/* Liquid Glass Metadata Strip */}
+            <LiquidGlassPanel
+              accentHex="#2EFF7B"
+              tint={0.44}
+              blur={6}
+              className="rounded-2xl"
+            >
+              <div className="grid divide-y divide-white/[0.08] sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+                <div className="flex items-center gap-3 px-4 py-3.5">
+                  <Languages className="h-4 w-4 shrink-0 text-[#2EFF7B]" />
+                  <div className="min-w-0">
+                    <p className="font-mono text-[9.5px] tracking-[0.2em] text-zinc-400 uppercase">
+                      {lang === 'en' ? 'Languages' : 'Idiomas'}
+                    </p>
+                    <p className="mt-0.5 font-mono text-xs text-zinc-100">
+                      {PROFILE_DATA.languages[lang]}
+                    </p>
+                  </div>
                 </div>
-              </div>
 
-              <div className="flex items-center gap-3 bg-[#070910]/90 px-4 py-3.5">
-                <MapPin className="h-4 w-4 shrink-0 text-[#8B3DFF]" />
-                <div className="min-w-0">
-                  <p className="font-mono text-[9.5px] tracking-[0.2em] text-zinc-500 uppercase">
-                    {lang === 'en' ? 'Base' : 'Ubicación'}
-                  </p>
-                  <p className="mt-0.5 font-mono text-xs text-zinc-200">
-                    {PROFILE_DATA.contact.location} · 06°15&apos;N 75°34&apos;W
-                  </p>
+                <div className="flex items-center gap-3 px-4 py-3.5">
+                  <MapPin className="h-4 w-4 shrink-0 text-[#8B3DFF]" />
+                  <div className="min-w-0">
+                    <p className="font-mono text-[9.5px] tracking-[0.2em] text-zinc-400 uppercase">
+                      {lang === 'en' ? 'Base' : 'Ubicación'}
+                    </p>
+                    <p className="mt-0.5 font-mono text-xs text-zinc-100">
+                      {PROFILE_DATA.contact.location} · 06°15&apos;N 75°34&apos;W
+                    </p>
+                  </div>
                 </div>
               </div>
-            </div>
+            </LiquidGlassPanel>
           </div>
 
           {/* Right: Open, Atmospheric-Blended Cutout Portrait */}
@@ -175,9 +183,11 @@ export const PracticeIntroSection: React.FC<ProfileSectionProps> = ({
               />
 
               {/* Minimal floating Liquid Glass studio signature tag beside lower edge */}
-              <GlassCard
-                tint={0.5}
-                blur={4}
+              <LiquidGlassPanel
+                accentHex="#2EFF7B"
+                tint={0.46}
+                blur={5}
+                liveOnHover={false}
                 className="pointer-events-none absolute bottom-3 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-2xl px-3.5 py-2 sm:bottom-5 sm:left-2 sm:translate-x-0 lg:left-0"
               >
                 <div className="flex items-center gap-2">
@@ -189,7 +199,7 @@ export const PracticeIntroSection: React.FC<ProfileSectionProps> = ({
                 <p className="mt-0.5 pl-3.5 font-mono text-[9.5px] tracking-[0.16em] text-[#2EFF7B]/90 uppercase">
                   Digital Interaction · {PROFILE_DATA.year}
                 </p>
-              </GlassCard>
+              </LiquidGlassPanel>
             </div>
           </div>
         </div>
@@ -236,15 +246,20 @@ export const TrajectoryAndAwardsSection: React.FC<ProfileSectionProps> = ({
   }
 
   return (
-    <section className="relative z-10 border-t border-white/[0.09] bg-[#05060A]/45 py-24 sm:py-32">
+    <section className="relative z-10 border-t border-white/[0.09] bg-[#05060A]/20 py-24 sm:py-32">
       <div className="mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">
         {/* ======================== 08 & 09. CAREER OVERVIEW & EDUCATION ======================== */}
         <div
           id="cv"
           className="grid scroll-mt-24 gap-8 lg:grid-cols-12 lg:gap-10"
         >
-          {/* Career Overview — Architectural Hairline Timeline */}
-          <div className="min-w-0 rounded-2xl border border-white/[0.09] bg-[#070910]/75 p-5 backdrop-blur-md sm:p-7 lg:col-span-7">
+          {/* Career Overview — Liquid Glass Panel */}
+          <LiquidGlassPanel
+            accentHex="#2EFF7B"
+            tint={0.44}
+            blur={7}
+            className="min-w-0 rounded-3xl p-5 sm:p-7 lg:col-span-7"
+          >
             <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
               <div>
                 <p className="mb-1.5 font-mono text-[10px] tracking-[0.22em] text-zinc-500 uppercase">
@@ -304,10 +319,15 @@ export const TrajectoryAndAwardsSection: React.FC<ProfileSectionProps> = ({
                 </motion.div>
               ))}
             </div>
-          </div>
+          </LiquidGlassPanel>
 
-          {/* Education — Vertical Hairline Rail */}
-          <div className="min-w-0 rounded-2xl border border-white/[0.09] bg-[#070910]/75 p-5 backdrop-blur-md sm:p-7 lg:col-span-5">
+          {/* Education — Liquid Glass Panel */}
+          <LiquidGlassPanel
+            accentHex="#8B3DFF"
+            tint={0.44}
+            blur={7}
+            className="min-w-0 rounded-3xl p-5 sm:p-7 lg:col-span-5"
+          >
             <div className="mb-6">
               <p className="mb-1.5 font-mono text-[10px] tracking-[0.22em] text-zinc-500 uppercase">
                 {lang === 'en' ? '00.2 · FORMATION' : '00.2 · FORMACIÓN'}
@@ -342,14 +362,14 @@ export const TrajectoryAndAwardsSection: React.FC<ProfileSectionProps> = ({
                 </div>
               ))}
             </div>
-          </div>
+          </LiquidGlassPanel>
         </div>
 
         {/* ======================== 10. SOFTWARE SKILLS MATRIX ======================== */}
         <div className="mt-24 border-t border-white/[0.09] pt-16">
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="mb-1.5 font-mono text-[10px] tracking-[0.22em] text-zinc-500 uppercase">
+              <p className="mb-1.5 font-mono text-[10px] tracking-[0.22em] text-zinc-400 uppercase">
                 {lang === 'en' ? '00.3 · TECHNICAL STACK' : '00.3 · STACK TÉCNICO'}
               </p>
               <div className="flex items-center gap-2.5">
@@ -359,45 +379,55 @@ export const TrajectoryAndAwardsSection: React.FC<ProfileSectionProps> = ({
                 </h3>
               </div>
             </div>
-            <span className="font-mono text-[11px] tracking-[0.2em] text-zinc-500 uppercase">
+            <span className="font-mono text-[11px] tracking-[0.2em] text-zinc-400 uppercase">
               3D · POST · CODE · AI
             </span>
           </div>
 
-          <div className="grid gap-px overflow-hidden rounded-2xl border border-white/[0.09] bg-white/[0.08] sm:grid-cols-2 lg:grid-cols-4">
-            {PROFILE_DATA.softwareSkills.map((group, idx) => (
-              <div
-                key={group.id}
-                className="flex flex-col bg-[#070910] p-6"
-              >
-                <div className="mb-4 flex items-center justify-between border-b border-white/[0.08] pb-3">
-                  <div className="flex items-center gap-2">
-                    <Cpu className="h-3.5 w-3.5 text-[#8B3DFF]" />
-                    <h4 className="font-mono text-[11px] font-bold tracking-[0.18em] text-[#2EFF7B] uppercase">
-                      {group.category[lang]}
-                    </h4>
-                  </div>
-                  <span className="font-mono text-[10px] text-zinc-600">
-                    {String(idx + 1).padStart(2, '0')}
-                  </span>
-                </div>
-
-                <ul className="space-y-2.5">
-                  {group.items.map((item) => (
-                    <li
-                      key={item}
-                      className="flex items-start gap-2.5 font-sans text-[13px] font-medium leading-snug text-zinc-200"
-                    >
-                      <span
-                        className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-white/35"
-                        aria-hidden="true"
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {PROFILE_DATA.softwareSkills.map((group, idx) => {
+              const cardAccent = idx % 2 === 0 ? '#2EFF7B' : '#8B3DFF'
+              return (
+                <LiquidGlassPanel
+                  key={group.id}
+                  accentHex={cardAccent}
+                  tint={0.4}
+                  blur={6}
+                  className="rounded-2xl p-6 hover:-translate-y-0.5"
+                >
+                  <div className="mb-4 flex items-center justify-between border-b border-white/[0.1] pb-3">
+                    <div className="flex items-center gap-2">
+                      <Cpu
+                        className="h-3.5 w-3.5"
+                        style={{ color: cardAccent }}
                       />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+                      <h4 className="font-mono text-[11px] font-bold tracking-[0.18em] text-[#2EFF7B] uppercase">
+                        {group.category[lang]}
+                      </h4>
+                    </div>
+                    <span className="font-mono text-[10px] text-zinc-400">
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                  </div>
+
+                  <ul className="space-y-2.5">
+                    {group.items.map((item) => (
+                      <li
+                        key={item}
+                        className="flex items-start gap-2.5 font-sans text-[13px] font-medium leading-snug text-zinc-100"
+                      >
+                        <span
+                          className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full opacity-75"
+                          style={{ backgroundColor: cardAccent }}
+                          aria-hidden="true"
+                        />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </LiquidGlassPanel>
+              )
+            })}
           </div>
         </div>
 
@@ -408,7 +438,7 @@ export const TrajectoryAndAwardsSection: React.FC<ProfileSectionProps> = ({
         >
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="mb-1.5 font-mono text-[10px] tracking-[0.22em] text-zinc-500 uppercase">
+              <p className="mb-1.5 font-mono text-[10px] tracking-[0.22em] text-zinc-400 uppercase">
                 {lang === 'en' ? '00.4 · HONORS' : '00.4 · DISTINCIONES'}
               </p>
               <div className="flex items-center gap-2.5">
@@ -418,12 +448,12 @@ export const TrajectoryAndAwardsSection: React.FC<ProfileSectionProps> = ({
                 </h3>
               </div>
             </div>
-            <span className="font-mono text-xs tracking-[0.2em] text-zinc-400">
+            <span className="font-mono text-xs tracking-[0.2em] text-zinc-300">
               2025 — 2026
             </span>
           </div>
 
-          {/* Balanced 6-col desktop grid: 2 featured 2026 awards (span 3 each) + 3 awards (span 2 each) = zero orphan gap */}
+          {/* Balanced 6-col desktop grid: 2 featured 2026 Liquid Glass awards (span 3) + 3 awards (span 2) */}
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-6">
             {PROFILE_DATA.awards.map((award, idx) => {
               const isFeatured = idx < 2
@@ -437,24 +467,15 @@ export const TrajectoryAndAwardsSection: React.FC<ProfileSectionProps> = ({
 
               const projectLabelPrefix = lang === 'en' ? 'Project:' : 'Proyecto:'
 
-              const cardContent = (
+              const cardInner = (
                 <>
-                  {/* Top subtle chromatic edge */}
-                  <div
-                    className="pointer-events-none absolute top-0 right-5 left-5 h-px opacity-50 transition-opacity duration-300 group-hover:opacity-100"
-                    style={{
-                      background: `linear-gradient(90deg, transparent 0%, ${accent} 50%, transparent 100%)`,
-                    }}
-                    aria-hidden="true"
-                  />
-
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <span
-                        className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider"
+                        className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider backdrop-blur-sm"
                         style={{
-                          borderColor: `${accent}4D`,
-                          backgroundColor: `${accent}14`,
+                          borderColor: `${accent}66`,
+                          backgroundColor: `${accent}1A`,
                           color: accent,
                         }}
                       >
@@ -466,7 +487,7 @@ export const TrajectoryAndAwardsSection: React.FC<ProfileSectionProps> = ({
                       </span>
 
                       {linkedProject ? (
-                        <span className="inline-flex items-center gap-1 font-mono text-[10px] tracking-wider text-zinc-400 uppercase transition-colors group-hover:text-white">
+                        <span className="inline-flex items-center gap-1 font-mono text-[10px] tracking-wider text-zinc-300 uppercase transition-colors group-hover:text-white">
                           <span>{lang === 'en' ? 'Work' : 'Obra'}</span>
                           <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                         </span>
@@ -482,32 +503,45 @@ export const TrajectoryAndAwardsSection: React.FC<ProfileSectionProps> = ({
                     </h4>
                   </div>
 
-                  <p className="mt-5 border-t border-white/[0.08] pt-3 font-sans text-xs leading-relaxed text-zinc-400">
+                  <p className="mt-5 border-t border-white/[0.1] pt-3 font-sans text-xs leading-relaxed text-zinc-300">
                     {award.venue}
                   </p>
                 </>
               )
 
-              const sharedClassName = `group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.1] bg-gradient-to-br from-white/[0.03] via-[#080A12] to-[#06070D] p-5 text-left transition duration-300 hover:border-white/25 sm:p-6 ${spanClass}`
-
               if (linkedProject) {
                 return (
-                  <button
+                  <LiquidGlassPanel
                     key={award.id}
-                    type="button"
-                    onClick={() => handleAwardJump(linkedProject.slug)}
-                    data-cursor="WORK"
-                    className={`${sharedClassName} cursor-pointer`}
+                    accentHex={accent}
+                    tint={0.4}
+                    blur={6}
+                    className={`rounded-2xl hover:-translate-y-0.5 ${spanClass}`}
                   >
-                    {cardContent}
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => handleAwardJump(linkedProject.slug)}
+                      data-cursor="WORK"
+                      className="flex h-full w-full cursor-pointer flex-col justify-between p-5 text-left focus-visible:outline-none sm:p-6"
+                    >
+                      {cardInner}
+                    </button>
+                  </LiquidGlassPanel>
                 )
               }
 
               return (
-                <article key={award.id} className={sharedClassName}>
-                  {cardContent}
-                </article>
+                <LiquidGlassPanel
+                  key={award.id}
+                  accentHex={accent}
+                  tint={0.4}
+                  blur={6}
+                  className={`rounded-2xl hover:-translate-y-0.5 ${spanClass}`}
+                >
+                  <article className="flex h-full w-full flex-col justify-between p-5 text-left sm:p-6">
+                    {cardInner}
+                  </article>
+                </LiquidGlassPanel>
               )
             })}
           </div>

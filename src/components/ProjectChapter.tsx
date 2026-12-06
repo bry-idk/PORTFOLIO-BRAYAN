@@ -14,6 +14,7 @@ import { PROFILE_DATA } from '../data/profileData'
 import { PROJECTS_DATA } from '../data/projectsData'
 import { Lang, MediaAsset, ProjectData } from '../types/portfolio'
 import { mediaUrl } from '../utils/mediaUrl'
+import { LiquidGlassPanel } from './LiquidGlassPanel'
 import { ShaderImagePortal } from './ShaderImagePortal'
 import { SoftwareIconBadge } from './SoftwareIconBadge'
 import { VideoPlayer } from './VideoPlayer'
@@ -309,20 +310,25 @@ export const ProjectChapter: React.FC<ProjectChapterProps> = ({
             {linkedAwards.length > 0 && (
               <div className="flex shrink-0 flex-col gap-2">
                 {linkedAwards.map((aw) => (
-                  <div
+                  <LiquidGlassPanel
                     key={aw.id}
-                    className="inline-flex items-center gap-3 rounded-2xl border border-[#2EFF7B]/30 bg-[#070910]/85 px-4 py-3 backdrop-blur-xl"
+                    accentHex="#2EFF7B"
+                    tint={0.44}
+                    blur={5}
+                    className="rounded-2xl px-4 py-3"
                   >
-                    <Award className="h-4 w-4 shrink-0 text-[#2EFF7B]" />
-                    <div className="text-xs">
-                      <p className="font-sans font-semibold text-white">
-                        {aw.title[lang]}
-                      </p>
-                      <p className="font-mono text-[10px] text-zinc-400">
-                        {aw.project} · {aw.venue}
-                      </p>
+                    <div className="inline-flex items-center gap-3">
+                      <Award className="h-4 w-4 shrink-0 text-[#2EFF7B]" />
+                      <div className="text-xs">
+                        <p className="font-sans font-semibold text-white">
+                          {aw.title[lang]}
+                        </p>
+                        <p className="font-mono text-[10px] text-zinc-300">
+                          {aw.project} · {aw.venue}
+                        </p>
+                      </div>
                     </div>
-                  </div>
+                  </LiquidGlassPanel>
                 ))}
               </div>
             )}
@@ -331,19 +337,16 @@ export const ProjectChapter: React.FC<ProjectChapterProps> = ({
 
         {/* ======================== ASYMMETRIC OVERVIEW & COVER COMPOSITION ======================== */}
         <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-10">
-          {/* Editorial Overview & Technical Dossier */}
-          <div
-            className={`relative min-w-0 space-y-7 overflow-hidden rounded-2xl border border-white/[0.09] bg-[#070910]/85 p-6 backdrop-blur-xl sm:p-8 lg:col-span-7 ${
+          {/* Editorial Overview & Technical Dossier — Liquid Glass Panel */}
+          <LiquidGlassPanel
+            accentHex={project.theme.accentHex}
+            tint={0.45}
+            blur={7}
+            className={`min-w-0 rounded-3xl p-6 sm:p-8 lg:col-span-7 ${
               isEvenOrder ? 'lg:order-2' : 'lg:order-1'
             }`}
           >
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-6 top-0 h-px opacity-75"
-              style={{
-                background: `linear-gradient(90deg, transparent, ${project.theme.accentHex}88, transparent)`,
-              }}
-            />
+            <div className="space-y-7">
 
             <div className="flex items-center justify-between border-b border-white/[0.08] pb-3.5">
               <h3
@@ -433,7 +436,8 @@ export const ProjectChapter: React.FC<ProjectChapterProps> = ({
                 ))}
               </div>
             </div>
-          </div>
+            </div>
+          </LiquidGlassPanel>
 
           {/* Framed Cover Key Art */}
           <div

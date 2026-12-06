@@ -8,6 +8,7 @@ import { Lang, ProjectData } from '../../types/portfolio'
 import { playHoverTick, playLaneNote } from '../../utils/synthAudio'
 import { mediaUrl } from '../../utils/mediaUrl'
 import { detectWebGLSupport, isLowPowerDevice } from '../../utils/webglSupport'
+import { LiquidGlassPanel } from '../LiquidGlassPanel'
 
 export interface InteractiveProjectLabProps {
   project: ProjectData
@@ -664,32 +665,28 @@ export const InteractiveProjectLab: React.FC<InteractiveProjectLabProps> = ({
   return (
     <div
       ref={containerRef}
-      className="group relative overflow-hidden rounded-2xl border border-white/[0.09] bg-[#070910]/90 p-5 shadow-2xl backdrop-blur-xl transition-colors duration-300 sm:p-7"
       style={
         {
           '--lab-glow-x': '50%',
           '--lab-glow-y': '50%',
-          boxShadow: `0 24px 80px -24px ${project.theme.glowRgba}, inset 0 1px 0 0 rgba(255,255,255,0.08)`,
-          borderColor: `${project.theme.accentHex}33`,
         } as React.CSSProperties
       }
     >
-      {/* Dynamic pointer-tracked rim glow synced to project accent */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-60 transition-opacity duration-500 group-hover:opacity-100"
-        style={{
-          background: `radial-gradient(520px circle at var(--lab-glow-x) var(--lab-glow-y), ${project.theme.accentHex}1A, transparent 62%)`,
-        }}
-      />
-      {/* Top specular accent rim highlight */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-6 top-0 h-px opacity-75"
-        style={{
-          background: `linear-gradient(90deg, transparent, ${project.theme.accentHex}AA, ${project.theme.secondaryHex}88, transparent)`,
-        }}
-      />
+      <LiquidGlassPanel
+        accentHex={project.theme.accentHex}
+        tint={0.48}
+        blur={7}
+        liveOnHover={false}
+        className="rounded-3xl p-5 sm:p-7"
+      >
+        {/* Dynamic pointer-tracked rim glow synced to project accent */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] opacity-55 transition-opacity duration-500 group-hover:opacity-100"
+          style={{
+            background: `radial-gradient(520px circle at var(--lab-glow-x) var(--lab-glow-y), ${project.theme.accentHex}1A, transparent 62%)`,
+          }}
+        />
 
       {/* Header strip */}
       <div className="relative z-10 mb-5 flex flex-wrap items-start justify-between gap-4 border-b border-white/[0.08] pb-4">
@@ -998,6 +995,7 @@ export const InteractiveProjectLab: React.FC<InteractiveProjectLabProps> = ({
           </div>
         )}
       </div>
+      </LiquidGlassPanel>
     </div>
   )
 }

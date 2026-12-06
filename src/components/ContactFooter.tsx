@@ -3,6 +3,7 @@ import { ArrowUp, ArrowUpRight, Check, Copy, Mail, MapPin } from 'lucide-react'
 import { GlassButton } from '@/components/liquid-glass'
 import { BEHANCE_EXACT_URL, PROFILE_DATA } from '../data/profileData'
 import { Lang } from '../types/portfolio'
+import { LiquidGlassPanel } from './LiquidGlassPanel'
 
 export interface ContactFooterProps {
   lang: Lang
@@ -38,7 +39,7 @@ export const ContactFooter: React.FC<ContactFooterProps> = ({
   return (
     <footer
       id="connect"
-      className="relative z-10 scroll-mt-24 overflow-hidden border-t border-white/[0.1] bg-[#05060A]/95 pt-20 pb-24 backdrop-blur-2xl sm:pt-28 sm:pb-20"
+      className="relative z-10 scroll-mt-24 overflow-hidden border-t border-white/[0.1] bg-[#05060A]/55 pt-20 pb-24 backdrop-blur-md sm:pt-28 sm:pb-20"
     >
       {/* Atmospheric top horizon glow */}
       <div
@@ -83,82 +84,102 @@ export const ContactFooter: React.FC<ContactFooterProps> = ({
           </h2>
         </div>
 
-        {/* Studio Contact Channels */}
+        {/* Studio Contact Channels — Liquid Glass Panels */}
         <div className="mt-10 grid gap-4 sm:mt-12 sm:grid-cols-2 lg:grid-cols-3">
           {/* Email Card with Copy Toast Feedback */}
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/[0.1] bg-[#080B13]/90 p-5 transition duration-300 hover:border-white/25">
-            <a
-              href={`mailto:${PROFILE_DATA.contact.email}`}
-              data-cursor="MAIL"
-              className="flex min-w-0 items-center gap-3.5 text-zinc-100 transition hover:text-[#2EFF7B]"
-            >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#8B3DFF]/35 bg-[#8B3DFF]/15 text-[#c49bff]">
-                <Mail className="h-4 w-4" />
-              </span>
-              <div className="min-w-0">
-                <p className="font-mono text-[10px] tracking-[0.2em] text-zinc-500 uppercase">
-                  Email
-                </p>
-                <p className="mt-0.5 truncate font-sans text-sm font-semibold">
-                  {PROFILE_DATA.contact.email}
-                </p>
-              </div>
-            </a>
+          <LiquidGlassPanel
+            accentHex="#8B3DFF"
+            tint={0.44}
+            blur={6}
+            className="rounded-2xl p-5"
+          >
+            <div className="flex h-full items-center justify-between gap-3">
+              <a
+                href={`mailto:${PROFILE_DATA.contact.email}`}
+                data-cursor="MAIL"
+                className="flex min-w-0 items-center gap-3.5 text-zinc-100 transition hover:text-[#2EFF7B]"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#8B3DFF]/35 bg-[#8B3DFF]/15 text-[#c49bff]">
+                  <Mail className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="font-mono text-[10px] tracking-[0.2em] text-zinc-400 uppercase">
+                    Email
+                  </p>
+                  <p className="mt-0.5 truncate font-sans text-sm font-semibold">
+                    {PROFILE_DATA.contact.email}
+                  </p>
+                </div>
+              </a>
 
-            <button
-              type="button"
-              onClick={copyEmail}
-              aria-label={lang === 'en' ? 'Copy email' : 'Copiar correo'}
-              className={`inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl border px-2.5 font-mono text-[10px] font-semibold tracking-wider uppercase transition ${
-                copied
-                  ? 'border-[#2EFF7B]/60 bg-[#2EFF7B]/15 text-[#2EFF7B]'
-                  : 'border-white/[0.14] bg-white/[0.04] text-zinc-300 hover:border-[#2EFF7B]/60 hover:text-[#2EFF7B]'
-              }`}
-            >
-              {copied ? (
-                <>
-                  <Check className="h-3.5 w-3.5" />
-                  <span>{lang === 'en' ? 'Copied' : 'Copiado'}</span>
-                </>
-              ) : (
-                <Copy className="h-3.5 w-3.5" />
-              )}
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={copyEmail}
+                aria-label={lang === 'en' ? 'Copy email' : 'Copiar correo'}
+                className={`inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl border px-2.5 font-mono text-[10px] font-semibold tracking-wider uppercase transition ${
+                  copied
+                    ? 'border-[#2EFF7B]/60 bg-[#2EFF7B]/15 text-[#2EFF7B]'
+                    : 'border-white/[0.14] bg-white/[0.04] text-zinc-300 hover:border-[#2EFF7B]/60 hover:text-[#2EFF7B]'
+                }`}
+              >
+                {copied ? (
+                  <>
+                    <Check className="h-3.5 w-3.5" />
+                    <span>{lang === 'en' ? 'Copied' : 'Copiado'}</span>
+                  </>
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+              </button>
+            </div>
+          </LiquidGlassPanel>
 
           {/* Behance Exact URL Featured Card */}
-          <a
-            href={BEHANCE_EXACT_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-cursor="OPEN"
-            className="group flex items-center justify-between gap-3 rounded-2xl border border-[#2EFF7B]/35 bg-gradient-to-br from-[#2EFF7B]/[0.12] via-[#0B1411] to-[#080B13] p-5 transition duration-300 hover:border-[#2EFF7B]/70 hover:shadow-[0_0_32px_rgba(46,255,123,0.16)]"
+          <LiquidGlassPanel
+            accentHex="#2EFF7B"
+            tint={0.4}
+            blur={6}
+            className="rounded-2xl hover:-translate-y-0.5"
           >
-            <div className="flex min-w-0 items-center gap-3.5">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#2EFF7B] font-mono text-xs font-extrabold text-[#05060A]">
-                Bē
-              </span>
-              <div className="min-w-0">
-                <p className="font-mono text-[10px] tracking-[0.2em] text-[#2EFF7B] uppercase">
-                  Behance Portfolio
-                </p>
-                <p className="mt-0.5 truncate font-sans text-sm font-semibold text-white">
-                  {PROFILE_DATA.contact.behanceLabel}
-                </p>
+            <a
+              href={BEHANCE_EXACT_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-cursor="OPEN"
+              className="flex h-full w-full items-center justify-between gap-3 p-5"
+            >
+              <div className="flex min-w-0 items-center gap-3.5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#2EFF7B] font-mono text-xs font-extrabold text-[#05060A]">
+                  Bē
+                </span>
+                <div className="min-w-0">
+                  <p className="font-mono text-[10px] tracking-[0.2em] text-[#2EFF7B] uppercase">
+                    Behance Portfolio
+                  </p>
+                  <p className="mt-0.5 truncate font-sans text-sm font-semibold text-white">
+                    {PROFILE_DATA.contact.behanceLabel}
+                  </p>
+                </div>
               </div>
-            </div>
-            <ArrowUpRight className="h-4 w-4 shrink-0 text-[#2EFF7B] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-          </a>
+              <ArrowUpRight className="h-4 w-4 shrink-0 text-[#2EFF7B] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </a>
+          </LiquidGlassPanel>
 
           {/* Studio Location + Socials */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.1] bg-[#080B13]/90 p-5 sm:col-span-2 lg:col-span-1">
-            <div className="flex items-center gap-2.5">
-              <MapPin className="h-4 w-4 shrink-0 text-[#8B3DFF]" />
-              <span className="font-sans text-sm font-medium text-zinc-200">
-                {PROFILE_DATA.contact.location}
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+          <LiquidGlassPanel
+            accentHex="#8B3DFF"
+            tint={0.44}
+            blur={6}
+            className="rounded-2xl p-5 sm:col-span-2 lg:col-span-1"
+          >
+            <div className="flex h-full flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <MapPin className="h-4 w-4 shrink-0 text-[#8B3DFF]" />
+                <span className="font-sans text-sm font-medium text-zinc-100">
+                  {PROFILE_DATA.contact.location}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
               <a
                 href={PROFILE_DATA.contact.instagramUrl}
                 target="_blank"
@@ -168,17 +189,18 @@ export const ContactFooter: React.FC<ContactFooterProps> = ({
               >
                 IG: {PROFILE_DATA.contact.instagramHandle}
               </a>
-              <a
-                href={PROFILE_DATA.contact.linkedinUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-cursor="OPEN"
-                className="rounded-xl border border-white/[0.12] bg-white/[0.04] px-3 py-1.5 text-zinc-200 transition hover:border-[#8B3DFF]/70 hover:text-white"
-              >
-                in: {PROFILE_DATA.contact.linkedinLabel}
-              </a>
+                <a
+                  href={PROFILE_DATA.contact.linkedinUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-cursor="OPEN"
+                  className="rounded-xl border border-white/[0.12] bg-white/[0.04] px-3 py-1.5 text-zinc-200 transition hover:border-[#8B3DFF]/70 hover:text-white"
+                >
+                  in: {PROFILE_DATA.contact.linkedinLabel}
+                </a>
+              </div>
             </div>
-          </div>
+          </LiquidGlassPanel>
         </div>
 
         {/* Colophon Row — extra right & bottom clearance for Netlify badge */}

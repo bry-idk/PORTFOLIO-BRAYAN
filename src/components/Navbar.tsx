@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowUp, ArrowUpRight, SlidersHorizontal, X } from 'lucide-react'
-import { GlassButton, GlassCard, GlassTabs } from '@/components/liquid-glass'
+import { GlassButton, GlassTabs } from '@/components/liquid-glass'
 import { PROJECTS_DATA } from '../data/projectsData'
 import { Lang, ProjectData } from '../types/portfolio'
 import { AmbientToggle } from './AmbientToggle'
 import { GestureToggle } from './GestureToggle'
+import { LiquidGlassPanel } from './LiquidGlassPanel'
 
 export type NavSectionId =
   | 'hero'
@@ -136,10 +137,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             className="mb-3 origin-bottom-right"
           >
-            <GlassCard
+            <LiquidGlassPanel
               live
-              tint={0.56}
-              blur={5}
+              accentHex={activeAccent}
+              tint={0.48}
+              blur={6}
               className="w-[260px] rounded-2xl p-3 text-zinc-100"
             >
               {/* Navigation Links */}
@@ -240,7 +242,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   ) : null}
                 </div>
               </div>
-            </GlassCard>
+            </LiquidGlassPanel>
           </motion.div>
         ) : null}
       </AnimatePresence>

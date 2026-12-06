@@ -1388,6 +1388,7 @@ export const ExperienceCanvas: React.FC<ExperienceCanvasProps> = ({
             antialias: !lowPower,
             powerPreference: lowPower ? 'default' : 'high-performance',
             alpha: false,
+            preserveDrawingBuffer: true,
           }}
           onCreated={handleCanvasCreated}
         >
