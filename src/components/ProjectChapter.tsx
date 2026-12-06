@@ -229,8 +229,8 @@ export const ProjectChapter: React.FC<ProjectChapterProps> = ({
           </div>
 
           {/* Differentiated Title Lockups per Project */}
-          <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-            <div className="min-w-0">
+          <div className="flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
+            <div className="min-w-0 flex-1">
               {project.id === 'kane-no-hibiki' && project.titleLogos ? (
                 <div className="mb-5 flex flex-wrap items-center gap-6">
                   <img
@@ -294,7 +294,7 @@ export const ProjectChapter: React.FC<ProjectChapterProps> = ({
                 />
               ) : null}
 
-              <h2 className="font-display text-[clamp(2.15rem,5.2vw,4.25rem)] font-extrabold leading-[1.03] tracking-tight text-white break-words">
+              <h2 className="display-safe font-display text-[clamp(1.85rem,4.1vw,3.65rem)] font-extrabold leading-[1.04] tracking-tight text-white">
                 {project.title}
                 {project.nativeTitle && (
                   <span
@@ -308,7 +308,7 @@ export const ProjectChapter: React.FC<ProjectChapterProps> = ({
             </div>
 
             {linkedAwards.length > 0 && (
-              <div className="flex shrink-0 flex-col gap-2">
+              <div className="flex shrink-0 flex-col gap-2 xl:max-w-[440px]">
                 {linkedAwards.map((aw) => (
                   <LiquidGlassPanel
                     key={aw.id}

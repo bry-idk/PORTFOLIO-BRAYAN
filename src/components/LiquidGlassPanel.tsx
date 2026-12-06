@@ -10,13 +10,13 @@ import { GlassCard, type GlassCardProps, type GlassOptics } from '@/components/l
 export const PORTFOLIO_GLASS_OPTICS: GlassOptics = {
   tintColor: '#070A12',
   borderColor: '#ffffff',
-  borderAlpha: 0.28,
+  borderAlpha: 0.3,
   borderWidth: 1.0,
   outlineColor: '#000000',
   outlineAlpha: 0.22,
   outlineWidth: 0.25,
-  refraction: 1.15,
-  bendDepth: 0.72,
+  refraction: 1.18,
+  bendDepth: 0.74,
   bendCurve: 10,
   saturation: 1.65,
   frostMix: 0.92,
@@ -80,9 +80,24 @@ export const LiquidGlassPanel: React.FC<LiquidGlassPanelProps> = ({
     )
 
     observer.observe(host)
+
+    let resizeTimer: number | null = null
+    let resizeObserver: ResizeObserver | null = null
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(() => {
+        if (resizeTimer !== null) window.clearTimeout(resizeTimer)
+        resizeTimer = window.setTimeout(() => {
+          host.dispatchEvent(new Event('glass-measure'))
+        }, 80)
+      })
+      resizeObserver.observe(host)
+    }
+
     return () => {
       observer.disconnect()
+      resizeObserver?.disconnect()
       if (settleTimer !== null) window.clearTimeout(settleTimer)
+      if (resizeTimer !== null) window.clearTimeout(resizeTimer)
     }
   }, [])
 

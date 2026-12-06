@@ -251,7 +251,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       <div className="relative flex h-12 w-12 items-center justify-center">
         <GlassButton
           material="clear"
-          tint={0.2}
+          tint={0.5}
           pull={false}
           onClick={() => setMenuOpen((v) => !v)}
           aria-label={
@@ -265,14 +265,26 @@ export const Navbar: React.FC<NavbarProps> = ({
           }
           aria-expanded={menuOpen}
           aria-controls="floating-quick-menu"
-          data-cursor="MENU"
-          className="h-12 w-12 px-0 text-zinc-100"
+          className="h-12 w-12 bg-[#070A12]/80 px-0 text-white shadow-[0_8px_28px_rgba(0,0,0,0.65)]"
         >
-          {menuOpen ? (
-            <X className="h-4 w-4" />
-          ) : (
-            <SlidersHorizontal className="h-4 w-4" />
-          )}
+          <span className="relative flex h-4 w-4 items-center justify-center">
+            <SlidersHorizontal
+              className={`absolute h-4 w-4 transition-all duration-200 ${
+                menuOpen
+                  ? 'scale-75 rotate-90 opacity-0'
+                  : 'scale-100 rotate-0 opacity-100'
+              }`}
+              aria-hidden="true"
+            />
+            <X
+              className={`absolute h-4 w-4 transition-all duration-200 ${
+                menuOpen
+                  ? 'scale-100 rotate-0 opacity-100'
+                  : 'scale-75 -rotate-90 opacity-0'
+              }`}
+              aria-hidden="true"
+            />
+          </span>
         </GlassButton>
 
         {/* Circular Scroll Progress Ring overlaid cleanly on trigger */}

@@ -58,8 +58,12 @@ export const ProjectsShowcase: React.FC<ProjectsShowcaseProps> = ({
 
   return (
     <section id="works" className="relative z-10">
-      {/* Monumental Editorial Section Opener */}
-      <div className="relative overflow-hidden border-t border-white/[0.09] bg-gradient-to-b from-[#05060A]/65 via-[#05060A]/35 to-[#06070B]/80 px-4 py-20 text-center sm:px-8 sm:py-28 lg:px-12 lg:py-32">
+      {/* Monumental Editorial Section Opener (seamless feathered vertical fade) */}
+      <div className="relative overflow-hidden bg-gradient-to-b from-transparent via-[#05060A]/40 to-transparent px-4 py-20 text-center sm:px-8 sm:py-28 lg:px-12 lg:py-32">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/[0.12] to-transparent"
+        />
         {/* Soft bioluminescent optical bloom behind heading */}
         <div
           aria-hidden="true"
@@ -105,11 +109,11 @@ export const ProjectsShowcase: React.FC<ProjectsShowcaseProps> = ({
       {/* Flush Seamless Sticky Chapter Dock */}
       <div
         ref={dockRef}
-        className="sticky top-0 z-40 w-full border-y border-white/[0.08] bg-[#06070B]/95 backdrop-blur-2xl"
+        className="sticky top-0 z-40 w-full border-y border-white/[0.09] bg-[#06070B]/80 backdrop-blur-2xl"
       >
-        <div className="mx-auto flex w-full max-w-7xl items-center gap-3 px-4 py-2 sm:px-8 lg:px-12">
+        <div className="mx-auto flex w-full max-w-7xl items-center gap-2.5 px-3 py-2 sm:px-6 lg:px-10">
           {/* Live Chapter Counter */}
-          <div className="flex shrink-0 items-center gap-2 border-r border-white/10 pr-3 font-mono text-[11px] tracking-wider">
+          <div className="flex shrink-0 items-center gap-1.5 border-r border-white/10 pr-2.5 font-mono text-[10.5px] tracking-wider">
             <span
               className="h-1.5 w-1.5 rounded-full transition-colors duration-300"
               style={{
@@ -126,12 +130,12 @@ export const ProjectsShowcase: React.FC<ProjectsShowcaseProps> = ({
 
           {/* Edge-faded Horizontal Chapter Pills */}
           <div
-            className="no-scrollbar flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-3 py-0.5"
+            className="no-scrollbar flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto px-2 py-0.5 lg:justify-between lg:px-1"
             style={{
               maskImage:
-                'linear-gradient(to right, transparent 0%, black 18px, black calc(100% - 18px), transparent 100%)',
+                'linear-gradient(to right, transparent 0%, black 12px, black calc(100% - 12px), transparent 100%)',
               WebkitMaskImage:
-                'linear-gradient(to right, transparent 0%, black 18px, black calc(100% - 18px), transparent 100%)',
+                'linear-gradient(to right, transparent 0%, black 12px, black calc(100% - 12px), transparent 100%)',
             }}
           >
             {PROJECTS_DATA.map((p) => {
@@ -145,7 +149,7 @@ export const ProjectsShowcase: React.FC<ProjectsShowcaseProps> = ({
                   type="button"
                   onClick={() => onJumpTo(`#project-${p.slug}`)}
                   aria-current={isActive ? 'true' : undefined}
-                  className={`flex shrink-0 items-center gap-2 rounded-lg border px-2.5 py-1 font-mono text-[11px] font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#2EFF7B] ${
+                  className={`flex shrink-0 items-center gap-1.5 rounded-lg border px-2 py-1 font-mono text-[10.5px] font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#2EFF7B] ${
                     isActive
                       ? 'bg-white/[0.1] text-white'
                       : 'border-transparent text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'

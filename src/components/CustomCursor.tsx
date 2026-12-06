@@ -72,19 +72,7 @@ export const CustomCursor: React.FC<CustomCursorProps> = ({
       }
     }
 
-    const onMove = (e: MouseEvent) => {
-      mouseX = e.clientX
-      mouseY = e.clientY
-
-      if (!visibleRef.current) {
-        visibleRef.current = true
-        curX = e.clientX
-        curY = e.clientY
-        applyTransforms(curX, curY, mouseX, mouseY)
-        setVisible(true)
-      }
-
-      const rawTarget = e.target as HTMLElement | null
+    const updateTargetFromElement = (rawTarget: HTMLElement | null) => {
       const cursorTarget = rawTarget?.closest('[data-cursor]') as HTMLElement | null
       let nextHovering = false
       let nextLabel = ''
@@ -108,8 +96,37 @@ export const CustomCursor: React.FC<CustomCursorProps> = ({
         labelRef.current = nextLabel
         setLabel(nextLabel)
       }
+    }
 
+    const onMove = (e: MouseEvent) => {
+      mouseX = e.clientX
+      mouseY = e.clientY
+
+      if (!visibleRef.current) {
+        visibleRef.current = true
+        curX = e.clientX
+        curY = e.clientY
+        applyTransforms(curX, curY, mouseX, mouseY)
+        setVisible(true)
+      }
+
+      updateTargetFromElement(e.target as HTMLElement | null)
       wakeLoop()
+    }
+
+    let scrollCheckRaf = 0
+    const onScroll = () => {
+      if (!visibleRef.current || scrollCheckRaf) return
+      scrollCheckRaf = requestAnimationFrame(() => {
+        scrollCheckRaf = 0
+        if (typeof document.elementFromPoint === 'function') {
+          const underPointer = document.elementFromPoint(
+            mouseX,
+            mouseY
+          ) as HTMLElement | null
+          updateTargetFromElement(underPointer)
+        }
+      })
     }
 
     const onLeave = () => {
@@ -133,13 +150,18 @@ export const CustomCursor: React.FC<CustomCursorProps> = ({
     }
 
     window.addEventListener('mousemove', onMove, { passive: true })
+    window.addEventListener('scroll', onScroll, { passive: true })
     document.addEventListener('mouseleave', onLeave)
 
     return () => {
       window.removeEventListener('mousemove', onMove)
+      window.removeEventListener('scroll', onScroll)
       document.removeEventListener('mouseleave', onLeave)
       if (rafId) {
         cancelAnimationFrame(rafId)
+      }
+      if (scrollCheckRaf) {
+        cancelAnimationFrame(scrollCheckRaf)
       }
     }
   }, [])

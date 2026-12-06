@@ -202,10 +202,22 @@ export function App() {
 
         const matched =
           projectOrder.find((id) => visibleProjects.has(id)) ?? null
-        setActiveProjectId((prev) => (prev === matched ? prev : matched))
+        setActiveProjectId((prev) => {
+          if (matched) return prev === matched ? prev : matched
+          // Only clear activeProjectId when scrolled above #works so jumping to bottom doesn't falsely reset to 01
+          const worksEl = document.getElementById('works')
+          if (worksEl) {
+            const worksRect = worksEl.getBoundingClientRect()
+            if (worksRect.top > window.innerHeight * 0.4) return null
+            if (worksRect.bottom < window.innerHeight * 0.5) {
+              return projectOrder[projectOrder.length - 1]
+            }
+          }
+          return prev
+        })
       },
       {
-        rootMargin: '-40% 0px -55% 0px',
+        rootMargin: '-12% 0px -30% 0px',
         threshold: 0,
       }
     )

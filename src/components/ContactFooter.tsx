@@ -39,8 +39,12 @@ export const ContactFooter: React.FC<ContactFooterProps> = ({
   return (
     <footer
       id="connect"
-      className="relative z-10 scroll-mt-24 overflow-hidden border-t border-white/[0.1] bg-[#05060A]/55 pt-20 pb-24 backdrop-blur-md sm:pt-28 sm:pb-20"
+      className="relative z-10 scroll-mt-24 overflow-hidden bg-gradient-to-b from-transparent via-[#05060A]/55 to-[#05060A]/90 pt-24 pb-24 sm:pt-32 sm:pb-20"
     >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/[0.12] to-transparent"
+      />
       {/* Atmospheric top horizon glow */}
       <div
         className="pointer-events-none absolute -top-32 left-1/2 h-64 w-[42rem] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(46,255,123,0.12)_0%,rgba(139,61,255,0.08)_45%,transparent_72%)] blur-3xl"

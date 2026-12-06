@@ -28,12 +28,12 @@ export const PracticeIntroSection: React.FC<ProfileSectionProps> = ({
   return (
     <section
       id="practice"
-      className="relative z-10 scroll-mt-[84px] overflow-x-clip border-t border-white/[0.09] bg-gradient-to-b from-[#05060A]/50 via-[#05060A]/25 to-[#05060A]/55 pt-20 sm:pt-28"
+      className="relative z-10 scroll-mt-[84px] overflow-x-clip bg-gradient-to-b from-transparent via-[#05060A]/30 to-transparent pt-20 pb-8 sm:pt-28"
     >
-      {/* Localized obsidian legibility scrim under left editorial column (keeps WebGL sharp behind portrait) */}
+      {/* Localized obsidian legibility scrim under left editorial column (keeps WebGL continuous everywhere) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_90%_85%_at_25%_52%,rgba(5,6,10,0.72)_0%,rgba(5,6,10,0.34)_60%,transparent_100%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_65%_at_25%_52%,rgba(5,6,10,0.68)_0%,rgba(5,6,10,0.28)_55%,transparent_100%)]"
       />
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">
         {/* Editorial Section Eyebrow */}
@@ -103,100 +103,68 @@ export const PracticeIntroSection: React.FC<ProfileSectionProps> = ({
             </LiquidGlassPanel>
           </div>
 
-          {/* Right: Open, Atmospheric-Blended Cutout Portrait */}
-          <div className="relative flex min-w-0 items-end justify-center self-end lg:col-span-5 lg:justify-end">
-            <div className="relative flex w-full max-w-[460px] items-end justify-center lg:justify-end">
-              {/* Deep obsidian depth bed so bright highlights integrate into the fluid field */}
+          {/* Right: Borderless, Feather-Masked Cutout Portrait (zero rectangular backdrop box) */}
+          <div className="relative flex min-w-0 flex-col items-center justify-end self-end lg:col-span-5 lg:items-end">
+            <div className="relative flex w-full max-w-[360px] flex-col items-center justify-end sm:max-w-[440px] lg:items-end">
+              {/* Wide circular ambient studio depth aura (fades to 0% well inside bounds — zero box clip) */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -inset-x-8 -top-6 -bottom-4 rounded-full bg-[radial-gradient(ellipse_62%_68%_at_54%_52%,rgba(5,6,10,0.88)_0%,rgba(5,6,10,0.58)_46%,transparent_76%)] blur-xl"
-              />
-              {/* Volumetric studio rim-backlight matching hair violet & WebGL emerald */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -top-6 left-1/2 h-[380px] w-[380px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle_at_42%_34%,rgba(139,61,255,0.34)_0%,rgba(46,255,123,0.16)_44%,transparent_72%)] blur-3xl sm:h-[430px] sm:w-[430px] lg:left-[56%]"
+                className="pointer-events-none absolute top-1/2 left-1/2 h-[380px] w-[380px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(5,6,10,0.68)_0%,rgba(139,61,255,0.22)_38%,rgba(46,255,123,0.1)_58%,transparent_74%)] blur-3xl sm:h-[460px] sm:w-[460px] lg:left-[56%]"
               />
               {/* Subtle open orbital silhouette ring */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute top-10 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full border border-white/[0.07] shadow-[inset_0_0_48px_rgba(46,255,123,0.06)] sm:h-80 sm:w-80 lg:left-[56%]"
+                className="pointer-events-none absolute top-10 left-1/2 h-64 w-64 -translate-x-1/2 rounded-full border border-white/[0.08] shadow-[inset_0_0_48px_rgba(46,255,123,0.06)] sm:h-80 sm:w-80 lg:left-[56%]"
               />
 
-              {/* Composited portrait wrapper with feathered mask + atmospheric edge shading */}
-              <div
-                className="relative z-10 flex items-end justify-center"
-                style={{
-                  maskImage:
-                    'radial-gradient(ellipse 68% 78% at 50% 42%, #000 54%, rgba(0,0,0,0.78) 76%, transparent 100%), linear-gradient(to bottom, #000 0%, #000 66%, rgba(0,0,0,0.58) 84%, transparent 99%)',
-                  WebkitMaskImage:
-                    'radial-gradient(ellipse 68% 78% at 50% 42%, #000 54%, rgba(0,0,0,0.78) 76%, transparent 100%), linear-gradient(to bottom, #000 0%, #000 66%, rgba(0,0,0,0.58) 84%, transparent 99%)',
-                  maskComposite: 'intersect',
-                  WebkitMaskComposite: 'source-in',
-                }}
-              >
-                {/* Soft blurred silhouette aura behind the sharp cutout to eliminate hard cutout seams */}
+              {/* Directly alpha-feathered cutout portrait — no rectangular overlay divs */}
+              <div className="relative z-10 flex w-full items-end justify-center lg:justify-end">
                 <img
                   src={mediaUrl(PROFILE_DATA.portraitUrl)}
                   alt=""
                   aria-hidden="true"
                   decoding="async"
-                  className="pointer-events-none absolute inset-0 h-full w-full scale-[1.03] object-contain object-bottom opacity-45 blur-[14px] brightness-[0.45] saturate-150 select-none"
+                  className="pointer-events-none absolute right-0 bottom-0 left-0 mx-auto h-[350px] w-auto scale-[1.03] object-contain object-bottom opacity-35 blur-[16px] brightness-[0.4] saturate-150 select-none sm:h-[440px] lg:right-0 lg:left-auto lg:h-[500px]"
+                  style={{
+                    maskImage:
+                      'linear-gradient(to bottom, #000 0%, #000 66%, transparent 98%)',
+                    WebkitMaskImage:
+                      'linear-gradient(to bottom, #000 0%, #000 66%, transparent 98%)',
+                  }}
                 />
-
-                {/* Primary color-graded cutout portrait */}
                 <img
                   src={mediaUrl(PROFILE_DATA.portraitUrl)}
                   alt={PROFILE_DATA.fullName}
                   decoding="async"
-                  className="relative z-10 h-[370px] w-auto object-contain object-bottom sm:h-[450px] lg:h-[510px]"
+                  className="relative z-10 h-[350px] w-auto object-contain object-bottom sm:h-[440px] lg:h-[500px]"
                   style={{
                     filter:
-                      'brightness(0.86) contrast(1.07) saturate(0.95) drop-shadow(0 18px 34px rgba(3, 5, 10, 0.85)) drop-shadow(0 0 24px rgba(46, 255, 123, 0.14)) drop-shadow(-8px -6px 26px rgba(139, 61, 255, 0.16))',
-                  }}
-                />
-
-                {/* Ambient environmental light-wrap (emerald + violet spill over outer highlights) */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 z-20 mix-blend-soft-light"
-                  style={{
-                    background:
-                      'radial-gradient(ellipse 75% 70% at 50% 35%, transparent 32%, rgba(46, 255, 123, 0.24) 72%, rgba(139, 61, 255, 0.32) 100%)',
-                  }}
-                />
-
-                {/* Outer edge vignette darkening so shoulders & lower torso melt into obsidian */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 z-20"
-                  style={{
-                    background:
-                      'radial-gradient(ellipse 56% 58% at 50% 36%, transparent 48%, rgba(5, 6, 10, 0.55) 78%, rgba(5, 6, 10, 0.92) 100%), linear-gradient(to top, rgba(5, 6, 10, 0.92) 0%, rgba(5, 6, 10, 0.45) 20%, transparent 44%)',
+                      'brightness(0.88) contrast(1.06) saturate(0.95) drop-shadow(0 16px 30px rgba(3, 5, 10, 0.85)) drop-shadow(0 0 22px rgba(46, 255, 123, 0.14)) drop-shadow(-8px -6px 24px rgba(139, 61, 255, 0.16))',
+                    maskImage:
+                      'radial-gradient(ellipse 56% 62% at 50% 40%, #000 56%, rgba(0,0,0,0.75) 78%, transparent 100%), linear-gradient(to bottom, #000 0%, #000 68%, rgba(0,0,0,0.5) 85%, transparent 99%)',
+                    WebkitMaskImage:
+                      'radial-gradient(ellipse 56% 62% at 50% 40%, #000 56%, rgba(0,0,0,0.75) 78%, transparent 100%), linear-gradient(to bottom, #000 0%, #000 68%, rgba(0,0,0,0.5) 85%, transparent 99%)',
+                    maskComposite: 'intersect',
+                    WebkitMaskComposite: 'source-in',
                   }}
                 />
               </div>
 
-              {/* Seamless bottom atmospheric mist anchoring portrait into the section edge */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -inset-x-6 bottom-0 z-20 h-24 bg-gradient-to-t from-[#05060A] via-[#05060A]/60 to-transparent blur-sm"
-              />
-
-              {/* Minimal floating Liquid Glass studio signature tag beside lower edge */}
+              {/* Liquid Glass studio signature pill — centered safely on mobile, anchored left on desktop */}
               <LiquidGlassPanel
                 accentHex="#2EFF7B"
                 tint={0.46}
                 blur={5}
                 liveOnHover={false}
-                className="pointer-events-none absolute bottom-3 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-2xl px-3.5 py-2 sm:bottom-5 sm:left-2 sm:translate-x-0 lg:left-0"
+                className="pointer-events-none relative z-30 -mt-6 w-fit max-w-full rounded-2xl px-3.5 py-2 sm:absolute sm:bottom-5 sm:left-2 sm:mt-0 lg:left-0"
               >
                 <div className="flex items-center gap-2">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#2EFF7B] shadow-[0_0_8px_#2EFF7B]" />
-                  <span className="font-mono text-[10px] font-semibold tracking-[0.18em] text-zinc-100 uppercase">
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#2EFF7B] shadow-[0_0_8px_#2EFF7B]" />
+                  <span className="truncate font-mono text-[10px] font-semibold tracking-[0.16em] text-zinc-100 uppercase">
                     {PROFILE_DATA.fullName}
                   </span>
                 </div>
-                <p className="mt-0.5 pl-3.5 font-mono text-[9.5px] tracking-[0.16em] text-[#2EFF7B]/90 uppercase">
+                <p className="mt-0.5 pl-3.5 font-mono text-[9.5px] tracking-[0.14em] text-[#2EFF7B]/90 uppercase">
                   Digital Interaction · {PROFILE_DATA.year}
                 </p>
               </LiquidGlassPanel>
@@ -246,7 +214,11 @@ export const TrajectoryAndAwardsSection: React.FC<ProfileSectionProps> = ({
   }
 
   return (
-    <section className="relative z-10 border-t border-white/[0.09] bg-[#05060A]/20 py-24 sm:py-32">
+    <section className="relative z-10 bg-gradient-to-b from-transparent via-[#05060A]/18 to-transparent py-24 sm:py-32">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/[0.1] to-transparent"
+      />
       <div className="mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">
         {/* ======================== 08 & 09. CAREER OVERVIEW & EDUCATION ======================== */}
         <div
@@ -465,14 +437,12 @@ export const TrajectoryAndAwardsSection: React.FC<ProfileSectionProps> = ({
                   ? 'md:col-span-2 lg:col-span-2'
                   : 'lg:col-span-2'
 
-              const projectLabelPrefix = lang === 'en' ? 'Project:' : 'Proyecto:'
-
               const cardInner = (
                 <>
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <span
-                        className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider backdrop-blur-sm"
+                        className="inline-flex min-w-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider whitespace-nowrap backdrop-blur-sm"
                         style={{
                           borderColor: `${accent}66`,
                           backgroundColor: `${accent}1A`,
@@ -480,14 +450,16 @@ export const TrajectoryAndAwardsSection: React.FC<ProfileSectionProps> = ({
                         }}
                       >
                         <span
-                          className="h-1 w-1 rounded-full"
+                          className="h-1 w-1 shrink-0 rounded-full"
                           style={{ backgroundColor: accent }}
                         />
-                        {award.year} · {projectLabelPrefix} {award.project}
+                        <span className="truncate">
+                          {award.year} · {award.project}
+                        </span>
                       </span>
 
                       {linkedProject ? (
-                        <span className="inline-flex items-center gap-1 font-mono text-[10px] tracking-wider text-zinc-300 uppercase transition-colors group-hover:text-white">
+                        <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[10px] tracking-wider text-zinc-300 uppercase transition-colors group-hover:text-white">
                           <span>{lang === 'en' ? 'Work' : 'Obra'}</span>
                           <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                         </span>

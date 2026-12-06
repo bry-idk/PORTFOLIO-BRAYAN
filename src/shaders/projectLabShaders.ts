@@ -189,18 +189,18 @@ const MODE_MAIN_BODIES: Record<number, string> = {
     for (int s = 0; s < 16; s++) {
       vec3 sCol = sampleCover(marchUv);
       float sLuma = lumaOf(sCol);
-      float skyPass = smoothstep(0.52, 0.90, sLuma);
+      float skyPass = smoothstep(0.60, 0.94, sLuma);
       volAccum += mix(toLinear(sCol), beamColor, 0.42) * skyPass * decay;
       decay *= 0.885;
       marchUv += marchStep;
     }
-    volAccum *= (1.0 / 8.2);
+    volAccum *= (1.0 / 8.8);
 
     // Forward-scattering phase & highlight protection (prevents blown-out white halos around canopies)
-    float scatterPhase = exp(-distM * 1.45) * 0.74 + exp(-distM * 0.55) * 0.26;
-    float highlightGuard = 1.0 - smoothstep(0.76, 0.99, baseLuma) * 0.72;
-    float rayPower = (0.18 + sunIntensity * 0.78) * scatterPhase * highlightGuard;
-    vec3 volumetricShafts = volAccum * beamColor * rayPower * 1.55;
+    float scatterPhase = exp(-distM * 1.55) * 0.72 + exp(-distM * 0.60) * 0.28;
+    float highlightGuard = 1.0 - smoothstep(0.72, 0.98, baseLuma) * 0.80;
+    float rayPower = (0.14 + sunIntensity * 0.64) * scatterPhase * highlightGuard;
+    vec3 volumetricShafts = volAccum * beamColor * rayPower * 1.18;
 
     // Gentle optical light-source core & anamorphic cinema streak only when steering over open light/sky
     float coreGlow = exp(-distM * 8.5) * (0.14 + 0.34 * sourceOpenness) * (0.35 + sunIntensity * 0.65);

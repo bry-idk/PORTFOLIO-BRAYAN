@@ -728,8 +728,8 @@ export const InteractiveProjectLab: React.FC<InteractiveProjectLabProps> = ({
               }
               className={`rounded-lg border px-3 py-1.5 font-mono text-[11px] font-medium transition-all ${
                 presetIdx === idx
-                  ? 'bg-white/[0.12] text-white'
-                  : 'border-white/[0.1] bg-white/[0.03] text-zinc-400 hover:border-white/25 hover:text-zinc-200'
+                  ? 'bg-white/[0.16] text-white'
+                  : 'border-white/[0.16] bg-black/35 text-zinc-200 hover:border-white/35 hover:text-white'
               }`}
             >
               {preset.label[lang]}
@@ -739,7 +739,7 @@ export const InteractiveProjectLab: React.FC<InteractiveProjectLabProps> = ({
             type="button"
             onClick={handleReset}
             aria-label={lang === 'en' ? 'Reset lab view' : 'Reiniciar vista'}
-            className="rounded-lg border border-white/[0.1] bg-white/[0.03] px-3 py-1.5 font-mono text-[10.5px] tracking-wider text-zinc-400 uppercase transition-colors hover:border-white/30 hover:text-white"
+            className="rounded-lg border border-white/[0.16] bg-black/35 px-3 py-1.5 font-mono text-[10.5px] tracking-wider text-zinc-200 uppercase transition-colors hover:border-white/35 hover:text-white"
           >
             {lang === 'en' ? 'Reset' : 'Reiniciar'}
           </button>

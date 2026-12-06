@@ -154,10 +154,10 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ lang, onJumpTo }) => {
             }}
           />
 
-          {/* Subtle emerald Fresnel refraction echo layer */}
+          {/* Subtle emerald Fresnel refraction echo layer (desktop/tablet so mobile wraps stay crisp) */}
           <div
             aria-hidden="true"
-            className="display-safe pointer-events-none absolute inset-0 flex flex-col items-center justify-center py-2 font-display text-[clamp(2.05rem,5.2vw,4.75rem)] leading-[0.94] font-extrabold tracking-[-0.035em] text-[#2EFF7B]/[0.18] blur-[1px] select-none"
+            className="display-safe pointer-events-none absolute inset-0 hidden flex-col items-center justify-center py-2 font-display text-[clamp(1.42rem,5.0vw,4.75rem)] leading-[0.94] font-extrabold tracking-[-0.035em] text-[#2EFF7B]/[0.18] blur-[1px] select-none sm:flex"
             style={{
               transform:
                 'translate3d(calc(var(--hero-shift-x) * -0.9), calc(var(--hero-shift-y) * -0.7), 0)',
@@ -174,7 +174,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ lang, onJumpTo }) => {
           {/* Subtle violet Fresnel refraction echo layer */}
           <div
             aria-hidden="true"
-            className="display-safe pointer-events-none absolute inset-0 flex flex-col items-center justify-center py-2 font-display text-[clamp(2.05rem,5.2vw,4.75rem)] leading-[0.94] font-extrabold tracking-[-0.035em] text-[#8B3DFF]/[0.2] blur-[1.2px] select-none"
+            className="display-safe pointer-events-none absolute inset-0 hidden flex-col items-center justify-center py-2 font-display text-[clamp(1.42rem,5.0vw,4.75rem)] leading-[0.94] font-extrabold tracking-[-0.035em] text-[#8B3DFF]/[0.2] blur-[1.2px] select-none sm:flex"
             style={{
               transform:
                 'translate3d(calc(var(--hero-shift-x) * 0.9), calc(var(--hero-shift-y) * 0.7), 0)',
@@ -189,7 +189,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ lang, onJumpTo }) => {
           </div>
 
           {/* Primary Sharp Monumental Heading */}
-          <h1 className="display-safe relative z-10 font-display text-[clamp(2.05rem,5.2vw,4.75rem)] leading-[0.94] font-extrabold tracking-[-0.035em] text-white">
+          <h1 className="display-safe relative z-10 font-display text-[clamp(1.42rem,5.0vw,4.75rem)] leading-[0.94] font-extrabold tracking-[-0.035em] text-white">
             <motion.span
               initial={{ opacity: 0, y: 26, filter: 'blur(10px)' }}
               animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
