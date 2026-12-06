@@ -152,7 +152,7 @@ export const ProjectChapter: React.FC<ProjectChapterProps> = ({
       ref={articleRef}
       id={`project-${project.slug}`}
       data-project-id={project.id}
-      className="relative scroll-mt-[136px] overflow-x-clip py-20 sm:py-28"
+      className="relative scroll-mt-[72px] overflow-x-clip py-20 sm:py-28"
     >
       {/* Crisp 1px architectural chapter divider with accent fade */}
       <div

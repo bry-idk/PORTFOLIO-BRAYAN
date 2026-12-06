@@ -6,6 +6,7 @@ export interface AmbientToggleProps {
   enabled: boolean
   onToggle: () => void
   accentHex?: string
+  showLabel?: boolean
 }
 
 export const AmbientToggle: React.FC<AmbientToggleProps> = ({
@@ -13,6 +14,7 @@ export const AmbientToggle: React.FC<AmbientToggleProps> = ({
   enabled,
   onToggle,
   accentHex = '#2EFF7B',
+  showLabel = false,
 }) => {
   const ariaLabel =
     lang === 'en'
@@ -71,7 +73,9 @@ export const AmbientToggle: React.FC<AmbientToggleProps> = ({
           style={{ backgroundColor: enabled ? accentHex : 'rgba(161, 161, 170, 0.65)' }}
         />
       </span>
-      <span className="hidden xl:inline">{labelText}</span>
+      <span className={showLabel ? 'inline' : 'hidden xl:inline'}>
+        {labelText}
+      </span>
     </button>
   )
 }

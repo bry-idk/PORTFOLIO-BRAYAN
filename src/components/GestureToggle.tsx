@@ -7,6 +7,7 @@ export interface GestureToggleProps {
   enabled: boolean
   onToggle: () => void
   accentHex?: string
+  showLabel?: boolean
 }
 
 export const GestureToggle: React.FC<GestureToggleProps> = ({
@@ -14,6 +15,7 @@ export const GestureToggle: React.FC<GestureToggleProps> = ({
   enabled,
   onToggle,
   accentHex = '#2EFF7B',
+  showLabel = false,
 }) => {
   const ariaLabel =
     lang === 'en'
@@ -57,7 +59,9 @@ export const GestureToggle: React.FC<GestureToggleProps> = ({
           />
         )}
       </span>
-      <span className="hidden xl:inline">{shortLabel}</span>
+      <span className={showLabel ? 'inline' : 'hidden xl:inline'}>
+        {shortLabel}
+      </span>
     </button>
   )
 }

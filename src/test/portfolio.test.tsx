@@ -137,13 +137,27 @@ describe('Portfolio Interactive UI & Bilingual EN/ES Switcher', () => {
       )
     ).toBe(true)
 
+    // Verify Hero cleanup: no fixed top navbar, no dossier panel, no studio metadata line, no Practice & Bio hero CTA
+    expect(document.querySelector('header.fixed')).toBeNull()
+    expect(
+      screen.queryByRole('navigation', { name: 'Primary' })
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('complementary', { name: /Selected works index/i })
+    ).not.toBeInTheDocument()
+    const heroEl = document.getElementById('hero')
+    expect(heroEl?.textContent).not.toMatch(/WEBGL \/ GLSL FIELD LIVE/i)
+    expect(heroEl?.textContent).not.toMatch(/DIGITAL INTERACTION · 2026/i)
+    expect(heroEl?.textContent).not.toMatch(/Practice & Bio/i)
+
     // Verify exact Behance link exists in DOM
     const behanceLinks = screen
       .getAllByRole('link')
       .filter((a) => a.getAttribute('href') === BEHANCE_EXACT_URL)
     expect(behanceLinks.length).toBeGreaterThanOrEqual(2)
 
-    // Switch to ES
+    // Open floating bottom-right quick menu and switch to ES
+    fireEvent.click(screen.getByRole('button', { name: /Open quick menu/i }))
     const esBtn = screen.getByRole('button', { name: 'ES' })
     fireEvent.click(esBtn)
 
@@ -174,6 +188,7 @@ describe('Portfolio Interactive UI & Bilingual EN/ES Switcher', () => {
 
   it('persists ES language selection across remounts and opens/navigates/closes the media lightbox', async () => {
     const { unmount } = render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: /Open quick menu/i }))
     fireEvent.click(screen.getByRole('button', { name: 'ES' }))
     expect(window.localStorage.getItem('bma-portfolio-lang')).toBe('es')
     unmount()
@@ -227,6 +242,9 @@ describe('Portfolio Interactive UI & Bilingual EN/ES Switcher', () => {
         name: /MediaPipe air gesture scroll controller/i,
       })
     ).not.toBeInTheDocument()
+
+    // Open floating bottom-right quick menu to access optional gesture toggle
+    fireEvent.click(screen.getByRole('button', { name: /Open quick menu/i }))
 
     const toggleBtn = screen.getByRole('button', {
       name: /Enable MediaPipe webcam gesture scroll/i,

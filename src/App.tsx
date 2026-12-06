@@ -360,7 +360,7 @@ export function App() {
   const handleJumpTo = useCallback((selector: string) => {
     const target = document.querySelector(selector) as HTMLElement | null
     if (!target) return
-    const offset = selector.startsWith('#project-') ? -116 : -72
+    const offset = selector.startsWith('#project-') ? -56 : 0
     if (lenisRef.current) {
       lenisRef.current.scrollTo(target, { offset })
     } else {
