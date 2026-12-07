@@ -1382,7 +1382,7 @@ export const ExperienceCanvas: React.FC<ExperienceCanvasProps> = ({
       >
         <Canvas
           frameloop={isDocumentHidden ? 'never' : 'always'}
-          dpr={lowPower ? [1, 1.25] : [1, 1.75]}
+          dpr={lowPower ? [1, 1.15] : [1, 1.5]}
           camera={{ position: [0, 0, 5.8], fov: 46 }}
           gl={{
             antialias: !lowPower,

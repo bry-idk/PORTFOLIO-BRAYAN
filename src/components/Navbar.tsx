@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowUp, ArrowUpRight, SlidersHorizontal, X } from 'lucide-react'
-import { GlassButton, GlassTabs } from '@/components/liquid-glass'
+import { GlassTabs } from '@/components/liquid-glass'
 import { PROJECTS_DATA } from '../data/projectsData'
 import { Lang, ProjectData } from '../types/portfolio'
 import { AmbientToggle } from './AmbientToggle'
 import { GestureToggle } from './GestureToggle'
 import { LiquidGlassPanel } from './LiquidGlassPanel'
+import { LiveGlassButton } from './LiveGlassButton'
 
 export type NavSectionId =
   | 'hero'
@@ -122,6 +123,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <div
       ref={containerRef}
+      data-glass-skip=""
       className="fixed right-5 bottom-5 z-50 flex flex-col items-end sm:right-6 sm:bottom-6"
     >
       {/* Expandable Liquid Glass Controls & Navigation Panel */}
@@ -249,7 +251,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* Bottom-Right Liquid Glass Floating Trigger Button with Scroll Progress Ring */}
       <div className="relative flex h-12 w-12 items-center justify-center">
-        <GlassButton
+        <LiveGlassButton
           material="clear"
           tint={0.5}
           pull={false}
@@ -285,7 +287,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               aria-hidden="true"
             />
           </span>
-        </GlassButton>
+        </LiveGlassButton>
 
         {/* Circular Scroll Progress Ring overlaid cleanly on trigger */}
         <svg

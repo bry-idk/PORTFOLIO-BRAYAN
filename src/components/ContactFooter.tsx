@@ -1,9 +1,9 @@
 import React, { useState } from 'react'
 import { ArrowUp, ArrowUpRight, Check, Copy, Mail, MapPin } from 'lucide-react'
-import { GlassButton } from '@/components/liquid-glass'
 import { BEHANCE_EXACT_URL, PROFILE_DATA } from '../data/profileData'
 import { Lang } from '../types/portfolio'
 import { LiquidGlassPanel } from './LiquidGlassPanel'
+import { LiveGlassButton } from './LiveGlassButton'
 
 export interface ContactFooterProps {
   lang: Lang
@@ -64,7 +64,7 @@ export const ContactFooter: React.FC<ContactFooterProps> = ({
             </span>
           </div>
 
-          <GlassButton
+          <LiveGlassButton
             material="clear"
             size="sm"
             tint={0.16}
@@ -76,7 +76,7 @@ export const ContactFooter: React.FC<ContactFooterProps> = ({
             className="font-mono text-[10.5px] font-semibold tracking-[0.18em] text-zinc-200 uppercase"
           >
             {lang === 'en' ? 'Top' : 'Inicio'}
-          </GlassButton>
+          </LiveGlassButton>
         </div>
 
         {/* Monumental Editorial Closing Statement */}

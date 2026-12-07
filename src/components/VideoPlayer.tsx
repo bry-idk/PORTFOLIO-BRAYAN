@@ -103,6 +103,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   return (
     <div
       ref={containerRef}
+      data-glass-skip=""
       className="group relative overflow-hidden rounded-2xl border border-white/[0.09] bg-[#080A11]/95 shadow-[0_24px_70px_-35px_rgba(0,0,0,0.85)] transition-colors duration-300 hover:border-white/20"
     >
       {/* Subtle top accent hairline */}

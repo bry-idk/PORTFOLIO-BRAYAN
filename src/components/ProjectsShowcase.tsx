@@ -109,6 +109,7 @@ export const ProjectsShowcase: React.FC<ProjectsShowcaseProps> = ({
       {/* Flush Seamless Sticky Chapter Dock */}
       <div
         ref={dockRef}
+        data-glass-skip=""
         className="sticky top-0 z-40 w-full border-y border-white/[0.09] bg-[#06070B]/80 backdrop-blur-2xl"
       >
         <div className="mx-auto flex w-full max-w-7xl items-center gap-2.5 px-3 py-2 sm:px-6 lg:px-10">

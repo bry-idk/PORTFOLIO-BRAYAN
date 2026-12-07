@@ -155,7 +155,6 @@ export const PracticeIntroSection: React.FC<ProfileSectionProps> = ({
                 accentHex="#2EFF7B"
                 tint={0.46}
                 blur={5}
-                liveOnHover={false}
                 className="pointer-events-none relative z-30 -mt-6 w-fit max-w-full rounded-2xl px-3.5 py-2 sm:absolute sm:bottom-5 sm:left-2 sm:mt-0 lg:left-0"
               >
                 <div className="flex items-center gap-2">

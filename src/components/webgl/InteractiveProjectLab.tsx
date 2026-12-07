@@ -676,7 +676,6 @@ export const InteractiveProjectLab: React.FC<InteractiveProjectLabProps> = ({
         accentHex={project.theme.accentHex}
         tint={0.48}
         blur={7}
-        liveOnHover={false}
         className="rounded-3xl p-5 sm:p-7"
       >
         {/* Dynamic pointer-tracked rim glow synced to project accent */}
@@ -748,6 +747,7 @@ export const InteractiveProjectLab: React.FC<InteractiveProjectLabProps> = ({
 
       {/* Shader Canvas Viewport */}
       <div
+        data-glass-skip=""
         data-cursor={mode === 'palenque' ? 'LIGHT' : 'MOVE'}
         style={{
           touchAction: 'pan-y',

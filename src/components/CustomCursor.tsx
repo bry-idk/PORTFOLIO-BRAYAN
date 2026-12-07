@@ -176,6 +176,7 @@ export const CustomCursor: React.FC<CustomCursorProps> = ({
 
   return (
     <div
+      data-glass-skip=""
       className="custom-cursor-layer pointer-events-none fixed inset-0 z-[90] transition-opacity duration-300"
       style={{ opacity: visible ? 1 : 0 }}
       aria-hidden="true"

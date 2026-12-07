@@ -1,11 +1,11 @@
 import React, { useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowDown, ArrowUpRight } from 'lucide-react'
-import { GlassButton } from '@/components/liquid-glass'
 import { BEHANCE_EXACT_URL, PROFILE_DATA } from '../data/profileData'
 import { PROJECTS_DATA } from '../data/projectsData'
 import { Lang } from '../types/portfolio'
 import { IntroCurtain } from './IntroCurtain'
+import { LiveGlassButton } from './LiveGlassButton'
 
 export interface HeroSectionProps {
   lang: Lang
@@ -255,7 +255,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ lang, onJumpTo }) => {
           transition={{ duration: 0.65, delay: 0.38, ease: [0.22, 1, 0.36, 1] }}
           className="mt-8 flex flex-wrap items-center justify-center gap-4 sm:mt-10"
         >
-          <GlassButton
+          <LiveGlassButton
             material="tinted"
             size="lg"
             onClick={() => onJumpTo('#works')}
@@ -267,9 +267,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ lang, onJumpTo }) => {
             {lang === 'en'
               ? `Explore ${totalCount} Selected Works`
               : `Explorar ${totalCount} Obras`}
-          </GlassButton>
+          </LiveGlassButton>
 
-          <GlassButton
+          <LiveGlassButton
             asChild
             material="clear"
             size="lg"
@@ -286,7 +286,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ lang, onJumpTo }) => {
             >
               Behance
             </a>
-          </GlassButton>
+          </LiveGlassButton>
         </motion.div>
       </div>
 

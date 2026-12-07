@@ -109,6 +109,7 @@ export const ShaderImagePortal: React.FC<ShaderImagePortalProps> = ({
     <button
       ref={cardRef}
       type="button"
+      data-glass-skip=""
       data-cursor="ZOOM"
       onClick={onOpen}
       onMouseEnter={handleEnter}

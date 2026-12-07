@@ -29,11 +29,19 @@ export interface LiquidGlassPanelProps
   /** Optional override optics merged over PORTFOLIO_GLASS_OPTICS. */
   optics?: GlassOptics
   /**
-   * When true (default), activates real-time live WebGL backdrop refraction
-   * strictly while the pointer hovers this panel and it is visible in viewport.
-   * At rest, zero per-frame snapshots run.
+   * Keeps WebGL2 backdrop refraction continuously fluid whenever this panel is
+   * visible in the viewport (independent of pointer hover), automatically
+   * pausing off-screen and when the tab is hidden or reduced motion is set.
+   * Defaults to true.
    */
-  liveOnHover?: boolean
+  liveInView?: boolean
+}
+
+function getPrefersReducedMotion(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false
+  }
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
 export const LiquidGlassPanel: React.FC<LiquidGlassPanelProps> = ({
@@ -41,17 +49,38 @@ export const LiquidGlassPanel: React.FC<LiquidGlassPanelProps> = ({
   accentHex,
   tint = 0.42,
   blur = 6,
-  live = false,
-  liveOnHover = true,
+  live,
+  liveInView = true,
   optics,
   className = '',
-  onMouseEnter,
-  onMouseLeave,
   ...rest
 }) => {
   const wrapperRef = useRef<HTMLDivElement>(null)
   const [inView, setInView] = useState(false)
-  const [hovered, setHovered] = useState(false)
+  const [tabVisible, setTabVisible] = useState(
+    typeof document === 'undefined' ? true : !document.hidden
+  )
+  const [reducedMotion, setReducedMotion] = useState(getPrefersReducedMotion)
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return
+    const onVisibility = () => setTabVisible(!document.hidden)
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => document.removeEventListener('visibilitychange', onVisibility)
+  }, [])
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return
+    }
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
+    setReducedMotion(mq.matches)
+    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches)
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', onChange)
+      return () => mq.removeEventListener('change', onChange)
+    }
+  }, [])
 
   useEffect(() => {
     const wrapper = wrapperRef.current
@@ -73,10 +102,10 @@ export const LiquidGlassPanel: React.FC<LiquidGlassPanelProps> = ({
           if (settleTimer !== null) window.clearTimeout(settleTimer)
           settleTimer = window.setTimeout(() => {
             host.dispatchEvent(new Event('glass-measure'))
-          }, 120)
+          }, 90)
         }
       },
-      { rootMargin: '60px 0px' }
+      { rootMargin: '80px 0px' }
     )
 
     observer.observe(host)
@@ -109,17 +138,11 @@ export const LiquidGlassPanel: React.FC<LiquidGlassPanelProps> = ({
     [optics]
   )
 
-  const shouldLive = inView && (live || (liveOnHover && hovered))
-
-  const handleMouseEnter: React.MouseEventHandler<HTMLDivElement> = (e) => {
-    if (liveOnHover) setHovered(true)
-    onMouseEnter?.(e)
-  }
-
-  const handleMouseLeave: React.MouseEventHandler<HTMLDivElement> = (e) => {
-    if (liveOnHover) setHovered(false)
-    onMouseLeave?.(e)
-  }
+  const shouldLive =
+    tabVisible &&
+    !reducedMotion &&
+    inView &&
+    (live !== undefined ? live : liveInView)
 
   return (
     <div ref={wrapperRef} className="contents">
@@ -129,14 +152,13 @@ export const LiquidGlassPanel: React.FC<LiquidGlassPanelProps> = ({
         blur={blur}
         live={shouldLive}
         optics={mergedOptics}
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={handleMouseLeave}
         className={`group relative rounded-2xl text-zinc-100 transition-transform duration-300 ${className}`}
         {...rest}
       >
         {/* Clipped inner specular sheen + top chromatic accent edge (keeps outer glass rim unclipped) */}
         <div
           aria-hidden="true"
+          data-glass-skip=""
           className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[inherit]"
         >
           {accentHex ? (
@@ -150,7 +172,10 @@ export const LiquidGlassPanel: React.FC<LiquidGlassPanelProps> = ({
           <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-white/[0.07] via-white/[0.015] to-transparent" />
         </div>
 
-        <div className="relative z-10 flex h-full w-full flex-col">{children}</div>
+        {/* data-glass-skip keeps sibling panels from walking this card's inner DOM tree during backdrop capture */}
+        <div data-glass-skip="" className="relative z-10 flex h-full w-full flex-col">
+          {children}
+        </div>
       </GlassCard>
     </div>
   )
