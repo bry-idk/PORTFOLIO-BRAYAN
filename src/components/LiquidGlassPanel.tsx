@@ -10,16 +10,16 @@ import { GlassCard, type GlassCardProps, type GlassOptics } from '@/components/l
 export const PORTFOLIO_GLASS_OPTICS: GlassOptics = {
   tintColor: '#070A12',
   borderColor: '#ffffff',
-  borderAlpha: 0.3,
-  borderWidth: 1.0,
+  borderAlpha: 0.68,
+  borderWidth: 1.55,
   outlineColor: '#000000',
-  outlineAlpha: 0.22,
-  outlineWidth: 0.25,
-  refraction: 1.18,
-  bendDepth: 0.74,
+  outlineAlpha: 0.32,
+  outlineWidth: 0.35,
+  refraction: 1.22,
+  bendDepth: 0.76,
   bendCurve: 10,
-  saturation: 1.65,
-  frostMix: 0.92,
+  saturation: 1.7,
+  frostMix: 0.9,
 }
 
 export interface LiquidGlassPanelProps
@@ -144,6 +144,8 @@ export const LiquidGlassPanel: React.FC<LiquidGlassPanelProps> = ({
     inView &&
     (live !== undefined ? live : liveInView)
 
+  const rimAccent = accentHex ?? '#2EFF7B'
+
   return (
     <div ref={wrapperRef} className="contents">
       <GlassCard
@@ -155,21 +157,35 @@ export const LiquidGlassPanel: React.FC<LiquidGlassPanelProps> = ({
         className={`group relative rounded-2xl text-zinc-100 transition-transform duration-300 ${className}`}
         {...rest}
       >
-        {/* Clipped inner specular sheen + top chromatic accent edge (keeps outer glass rim unclipped) */}
+        {/* Illuminated perimeter bezel + luminous specular edge glow */}
+        <div
+          aria-hidden="true"
+          data-glass-skip=""
+          className="pointer-events-none absolute inset-0 z-20 rounded-[inherit] transition-opacity duration-300"
+          style={{
+            boxShadow: `inset 0 0 0 1px rgba(255,255,255,0.28), inset 0 1px 0 0 rgba(255,255,255,0.62), inset 0 0 28px -12px ${rimAccent}55, 0 0 0 1px ${rimAccent}40, 0 0 32px -12px ${rimAccent}50`,
+          }}
+        />
+
+        {/* Clipped inner specular sheen + luminous top chromatic accent edge */}
         <div
           aria-hidden="true"
           data-glass-skip=""
           className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[inherit]"
         >
-          {accentHex ? (
-            <div
-              className="absolute top-0 right-6 left-6 h-px opacity-55 transition-opacity duration-300 group-hover:opacity-100"
-              style={{
-                background: `linear-gradient(90deg, transparent 0%, ${accentHex} 50%, transparent 100%)`,
-              }}
-            />
-          ) : null}
-          <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-white/[0.07] via-white/[0.015] to-transparent" />
+          <div
+            className="absolute top-0 right-5 left-5 h-[2px] opacity-85 transition-opacity duration-300 group-hover:opacity-100"
+            style={{
+              background: `linear-gradient(90deg, transparent 0%, ${rimAccent}CC 28%, rgba(255,255,255,0.92) 50%, ${rimAccent}CC 72%, transparent 100%)`,
+              boxShadow: `0 0 14px 1px ${rimAccent}80`,
+            }}
+          />
+          <div
+            className="absolute inset-x-0 top-0 h-28 opacity-75 transition-opacity duration-300 group-hover:opacity-100"
+            style={{
+              background: `linear-gradient(180deg, ${rimAccent}18 0%, rgba(255,255,255,0.04) 36%, transparent 100%)`,
+            }}
+          />
         </div>
 
         {/* data-glass-skip keeps sibling panels from walking this card's inner DOM tree during backdrop capture */}

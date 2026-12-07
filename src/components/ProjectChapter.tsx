@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { motion } from 'framer-motion'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import {
@@ -153,7 +154,7 @@ export const ProjectChapter: React.FC<ProjectChapterProps> = ({
       ref={articleRef}
       id={`project-${project.slug}`}
       data-project-id={project.id}
-      className="relative scroll-mt-[72px] overflow-x-clip py-20 sm:py-28"
+      className="relative scroll-mt-8 overflow-x-clip py-20 sm:py-28"
     >
       {/* Crisp 1px architectural chapter divider with accent fade */}
       <div
@@ -192,15 +193,32 @@ export const ProjectChapter: React.FC<ProjectChapterProps> = ({
       </div>
 
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">
-        {/* ======================== EDITORIAL EXHIBITION HEADER ======================== */}
-        <header className="relative mb-14 rounded-2xl border-b border-white/[0.08] pb-10">
-          {/* Soft obsidian legibility vignette so metadata never washes out over fluid highlights */}
+        {/* ======================== CENTERED MONUMENTAL PROJECT HEADER ======================== */}
+        <header className="relative mb-16 pb-10 text-center">
+          {/* Soft centered project-colored optical glow behind heading */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -inset-x-4 -top-4 bottom-0 -z-10 rounded-2xl bg-[radial-gradient(ellipse_90%_85%_at_22%_45%,rgba(5,6,10,0.72)_0%,rgba(5,6,10,0.35)_55%,transparent_88%)]"
+            className="pointer-events-none absolute top-1/2 left-1/2 -z-10 h-[260px] w-[min(860px,94vw)] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl"
+            style={{
+              background: `radial-gradient(ellipse at center, ${project.theme.accentHex}2A 0%, ${project.theme.secondaryHex}1A 45%, transparent 74%)`,
+            }}
           />
-          {/* Architectural Metadata Rail */}
-          <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[11px] tracking-[0.18em] uppercase">
+
+          {/* Centered Architectural Metadata Rail */}
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.35 }}
+            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            className="mb-6 flex flex-wrap items-center justify-center gap-x-3.5 gap-y-2 font-mono text-[10.5px] tracking-[0.2em] uppercase sm:text-[11px]"
+          >
+            <span
+              className="hidden h-px w-8 sm:block"
+              style={{
+                background: `linear-gradient(90deg, transparent, ${project.theme.accentHex}AA)`,
+              }}
+              aria-hidden="true"
+            />
             <span
               className="inline-flex items-center gap-2 font-bold"
               style={{ color: project.theme.accentHex }}
@@ -214,111 +232,163 @@ export const ProjectChapter: React.FC<ProjectChapterProps> = ({
               />
               {project.indexLabel} / {totalProjectsLabel}
             </span>
-            <span className="text-white/20">/</span>
-            <span className="text-zinc-400">{project.pdfPages}</span>
-            <span className="text-white/20">/</span>
-            <span className="text-zinc-200">{project.projectType[lang]}</span>
+            <span className="text-white/25">·</span>
+            <span className="text-zinc-300">{project.projectType[lang]}</span>
             {project.studioOrContext && (
               <>
-                <span className="hidden text-white/20 sm:inline">/</span>
+                <span className="hidden text-white/25 sm:inline">·</span>
                 <span className="text-zinc-400">
                   {project.studioOrContext[lang]}
                 </span>
               </>
             )}
-          </div>
+            <span
+              className="hidden h-px w-8 sm:block"
+              style={{
+                background: `linear-gradient(270deg, transparent, ${project.theme.accentHex}AA)`,
+              }}
+              aria-hidden="true"
+            />
+          </motion.div>
 
-          {/* Differentiated Title Lockups per Project */}
-          <div className="flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
-            <div className="min-w-0 flex-1">
-              {project.id === 'kane-no-hibiki' && project.titleLogos ? (
-                <div className="mb-5 flex flex-wrap items-center gap-6">
-                  <img
-                    src={mediaUrl(project.titleLogos.primary)}
-                    alt="Kane no Hibiki"
-                    decoding="async"
-                    className="h-14 w-auto object-contain drop-shadow-[0_6px_24px_rgba(251,113,133,0.35)] sm:h-20"
-                  />
-                  {project.titleLogos.secondary && (
-                    <img
-                      src={mediaUrl(project.titleLogos.secondary)}
-                      alt="鐘の響き"
-                      decoding="async"
-                      className="h-12 w-auto object-contain opacity-90 sm:h-16"
-                    />
-                  )}
-                </div>
-              ) : project.id === 'sogno' && project.titleLogos ? (
-                <div className="mb-5 flex flex-wrap items-center gap-5">
-                  <img
-                    src={mediaUrl(project.titleLogos.primary)}
-                    alt="SOGNO"
-                    decoding="async"
-                    className="h-12 w-auto object-contain sm:h-[4.5rem]"
-                  />
-                  {project.titleLogos.secondary && (
-                    <img
-                      src={mediaUrl(project.titleLogos.secondary)}
-                      alt="SOGNO 2"
-                      decoding="async"
-                      className="h-14 w-auto object-contain sm:h-20"
-                    />
-                  )}
-                </div>
-              ) : project.id === 'notas-y-colores' && project.titleLogos ? (
-                <div className="mb-5 flex flex-wrap items-center gap-5">
-                  <img
-                    src={mediaUrl(project.titleLogos.primary)}
-                    alt="Notas & Colores"
-                    decoding="async"
-                    className="h-20 w-auto object-contain drop-shadow-[0_12px_30px_rgba(236,72,153,0.35)] sm:h-28"
-                  />
-                  <span className="font-mono text-xs tracking-widest text-cyan-300 uppercase">
-                    Un viaje por la Música
-                  </span>
-                </div>
-              ) : project.id === 'the-amazing-digital-circus-2' &&
-                project.titleLogos ? (
+          {/* Centered Project Logos + Monumental Animated Heading */}
+          <div className="mx-auto flex max-w-5xl flex-col items-center">
+            {project.id === 'kane-no-hibiki' && project.titleLogos ? (
+              <motion.div
+                initial={{ opacity: 0, y: 16, scale: 0.96 }}
+                whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                viewport={{ once: true, amount: 0.3 }}
+                transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+                className="mb-5 flex flex-wrap items-center justify-center gap-6"
+              >
                 <img
                   src={mediaUrl(project.titleLogos.primary)}
-                  alt="The Amazing Digital Circus 2"
+                  alt="Kane no Hibiki"
                   decoding="async"
-                  className="mb-5 h-20 w-auto object-contain drop-shadow-[0_12px_28px_rgba(239,68,68,0.35)] sm:h-32"
+                  className="h-14 w-auto object-contain drop-shadow-[0_6px_26px_rgba(251,113,133,0.42)] sm:h-20"
                 />
-              ) : project.id === 'vestigio' && project.titleLogos ? (
-                <img
-                  src={mediaUrl(project.titleLogos.primary)}
-                  alt="ALFAR: Arqueologías del Barro"
-                  decoding="async"
-                  className="mb-5 h-16 w-auto object-contain drop-shadow-[0_10px_28px_rgba(245,158,11,0.3)] sm:h-24"
-                />
-              ) : null}
-
-              <h2 className="display-safe font-display text-[clamp(1.85rem,4.1vw,3.65rem)] font-extrabold leading-[1.04] tracking-tight text-white">
-                {project.title}
-                {project.nativeTitle && (
-                  <span
-                    className="ml-3 text-[0.58em] font-semibold"
-                    style={{ color: project.theme.accentHex }}
-                  >
-                    {project.nativeTitle}
-                  </span>
+                {project.titleLogos.secondary && (
+                  <img
+                    src={mediaUrl(project.titleLogos.secondary)}
+                    alt="鐘の響き"
+                    decoding="async"
+                    className="h-12 w-auto object-contain opacity-95 sm:h-16"
+                  />
                 )}
-              </h2>
-            </div>
+              </motion.div>
+            ) : project.id === 'sogno' && project.titleLogos ? (
+              <motion.div
+                initial={{ opacity: 0, y: 16, scale: 0.96 }}
+                whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                viewport={{ once: true, amount: 0.3 }}
+                transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+                className="mb-5 flex flex-wrap items-center justify-center gap-5"
+              >
+                <img
+                  src={mediaUrl(project.titleLogos.primary)}
+                  alt="SOGNO"
+                  decoding="async"
+                  className="h-12 w-auto object-contain drop-shadow-[0_8px_28px_rgba(139,92,246,0.4)] sm:h-[4.5rem]"
+                />
+                {project.titleLogos.secondary && (
+                  <img
+                    src={mediaUrl(project.titleLogos.secondary)}
+                    alt="SOGNO 2"
+                    decoding="async"
+                    className="h-14 w-auto object-contain drop-shadow-[0_8px_28px_rgba(34,211,238,0.35)] sm:h-20"
+                  />
+                )}
+              </motion.div>
+            ) : project.id === 'notas-y-colores' && project.titleLogos ? (
+              <motion.div
+                initial={{ opacity: 0, y: 16, scale: 0.96 }}
+                whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                viewport={{ once: true, amount: 0.3 }}
+                transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+                className="mb-5 flex flex-col items-center gap-2"
+              >
+                <img
+                  src={mediaUrl(project.titleLogos.primary)}
+                  alt="Notas & Colores"
+                  decoding="async"
+                  className="h-20 w-auto object-contain drop-shadow-[0_12px_30px_rgba(236,72,153,0.38)] sm:h-28"
+                />
+                <span className="font-mono text-xs tracking-[0.24em] text-cyan-300 uppercase">
+                  Un viaje por la Música
+                </span>
+              </motion.div>
+            ) : project.id === 'the-amazing-digital-circus-2' &&
+              project.titleLogos ? (
+              <motion.img
+                initial={{ opacity: 0, y: 16, scale: 0.96 }}
+                whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                viewport={{ once: true, amount: 0.3 }}
+                transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+                src={mediaUrl(project.titleLogos.primary)}
+                alt="The Amazing Digital Circus 2"
+                decoding="async"
+                className="mb-5 h-20 w-auto object-contain drop-shadow-[0_12px_28px_rgba(239,68,68,0.4)] sm:h-32"
+              />
+            ) : project.id === 'vestigio' && project.titleLogos ? (
+              <motion.img
+                initial={{ opacity: 0, y: 16, scale: 0.96 }}
+                whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                viewport={{ once: true, amount: 0.3 }}
+                transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+                src={mediaUrl(project.titleLogos.primary)}
+                alt="ALFAR: Arqueologías del Barro"
+                decoding="async"
+                className="mb-5 h-16 w-auto object-contain drop-shadow-[0_10px_28px_rgba(245,158,11,0.38)] sm:h-24"
+              />
+            ) : null}
 
+            <motion.h2
+              initial={{ opacity: 0, y: 26, scale: 0.97, filter: 'blur(12px)' }}
+              whileInView={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+              style={
+                {
+                  '--proj-accent': project.theme.accentHex,
+                  '--proj-secondary': project.theme.secondaryHex,
+                  filter: `drop-shadow(0 0 32px ${project.theme.accentHex}44) drop-shadow(0 10px 30px rgba(0,0,0,0.65))`,
+                } as React.CSSProperties
+              }
+              className="display-safe project-title-fluid font-display text-[clamp(2.2rem,5.6vw,5.15rem)] leading-[0.96] font-extrabold tracking-[-0.03em]"
+            >
+              {project.title}
+              {project.nativeTitle && (
+                <span
+                  className="mt-2 block text-[0.42em] font-semibold tracking-[0.22em]"
+                  style={{ color: project.theme.accentHex }}
+                >
+                  {project.nativeTitle}
+                </span>
+              )}
+            </motion.h2>
+
+            {/* Centered Linked Awards Pills */}
             {linkedAwards.length > 0 && (
-              <div className="flex shrink-0 flex-col gap-2 xl:max-w-[440px]">
+              <motion.div
+                initial={{ opacity: 0, y: 14 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.3 }}
+                transition={{ duration: 0.6, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
+                className="mt-7 flex flex-wrap items-center justify-center gap-3"
+              >
                 {linkedAwards.map((aw) => (
                   <LiquidGlassPanel
                     key={aw.id}
-                    accentHex="#2EFF7B"
+                    accentHex={project.theme.accentHex}
                     tint={0.44}
                     blur={5}
-                    className="rounded-2xl px-4 py-3"
+                    className="rounded-2xl px-4 py-2.5 text-left"
                   >
                     <div className="inline-flex items-center gap-3">
-                      <Award className="h-4 w-4 shrink-0 text-[#2EFF7B]" />
+                      <Award
+                        className="h-4 w-4 shrink-0"
+                        style={{ color: project.theme.accentHex }}
+                      />
                       <div className="text-xs">
                         <p className="font-sans font-semibold text-white">
                           {aw.title[lang]}
@@ -330,9 +400,18 @@ export const ProjectChapter: React.FC<ProjectChapterProps> = ({
                     </div>
                   </LiquidGlassPanel>
                 ))}
-              </div>
+              </motion.div>
             )}
           </div>
+
+          {/* Soft centered chromatic divider */}
+          <div
+            aria-hidden="true"
+            className="mx-auto mt-10 h-px w-full max-w-3xl opacity-60"
+            style={{
+              background: `linear-gradient(90deg, transparent 0%, ${project.theme.accentHex}88 50%, transparent 100%)`,
+            }}
+          />
         </header>
 
         {/* ======================== ASYMMETRIC OVERVIEW & COVER COMPOSITION ======================== */}
@@ -439,47 +518,30 @@ export const ProjectChapter: React.FC<ProjectChapterProps> = ({
             </div>
           </LiquidGlassPanel>
 
-          {/* Framed Cover Key Art */}
+          {/* Frameless Floating Cover Key Art (zero heavy frame or dark caption bar) */}
           <div
             ref={coverRef}
-            className={`min-w-0 lg:col-span-5 ${
+            className={`flex min-w-0 items-center justify-center lg:col-span-5 ${
               isEvenOrder ? 'lg:order-1' : 'lg:order-2'
             }`}
           >
-            <figure
-              className="group relative overflow-hidden rounded-2xl border border-white/[0.1] bg-[#070910]"
-              style={{
-                boxShadow: `0 28px 80px -30px ${project.theme.glowRgba}`,
-              }}
-            >
-              <div className="relative flex min-h-[340px] items-center justify-center overflow-hidden bg-[#05060A] p-4 sm:min-h-[440px]">
-                <img
-                  src={mediaUrl(project.coverImage)}
-                  alt=""
-                  aria-hidden="true"
-                  loading={project.order <= 2 ? 'eager' : 'lazy'}
-                  decoding="async"
-                  className="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover opacity-25 blur-2xl"
-                />
-                <img
-                  src={mediaUrl(project.coverImage)}
-                  alt={project.coverAlt[lang]}
-                  loading={project.order <= 2 ? 'eager' : 'lazy'}
-                  decoding="async"
-                  className="relative z-10 max-h-[480px] w-auto max-w-full rounded-xl object-contain shadow-2xl transition-transform duration-700 ease-out group-hover:scale-[1.02]"
-                />
-              </div>
-              <figcaption className="relative z-10 flex items-center justify-between border-t border-white/[0.08] bg-[#070910]/95 px-4 py-3">
-                <span className="font-mono text-[10px] tracking-[0.2em] text-zinc-400 uppercase">
-                  {lang === 'en' ? 'OFFICIAL COVER KEY ART' : 'PORTADA OFICIAL'}
-                </span>
-                <span
-                  className="font-mono text-[11px] font-bold"
-                  style={{ color: project.theme.accentHex }}
-                >
-                  {project.indexLabel}
-                </span>
-              </figcaption>
+            <figure className="group relative flex w-full items-center justify-center">
+              {/* Soft diffuse project-colored ambient halo behind the poster */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-4 -z-10 rounded-full opacity-55 blur-3xl transition-opacity duration-500 group-hover:opacity-85"
+                style={{ background: project.theme.glowRgba }}
+              />
+              <img
+                src={mediaUrl(project.coverImage)}
+                alt={project.coverAlt[lang]}
+                loading={project.order <= 2 ? 'eager' : 'lazy'}
+                decoding="async"
+                className="relative z-10 max-h-[540px] w-auto max-w-full rounded-2xl object-contain transition-transform duration-700 ease-out group-hover:scale-[1.02]"
+                style={{
+                  filter: `drop-shadow(0 28px 54px rgba(0, 0, 0, 0.72)) drop-shadow(0 0 26px ${project.theme.accentHex}24)`,
+                }}
+              />
             </figure>
           </div>
         </div>
@@ -507,44 +569,51 @@ export const ProjectChapter: React.FC<ProjectChapterProps> = ({
         {/* ======================== TADC2 CHARACTER RIG CUTOUTS SHOWCASE ======================== */}
         {project.id === 'the-amazing-digital-circus-2' &&
           project.characterCutouts && (
-            <div className="mt-14 grid items-center gap-8 rounded-2xl border border-white/[0.09] bg-[#070910]/85 bg-gradient-to-r from-red-500/[0.06] via-[#070910]/85 to-fuchsia-500/[0.06] p-6 backdrop-blur-xl sm:grid-cols-3 sm:p-8">
-              <div className="flex justify-center">
-                <img
-                  src={mediaUrl(project.characterCutouts[0])}
-                  alt="Caine 3D Character Rig"
-                  loading="lazy"
-                  decoding="async"
-                  className="h-56 w-auto object-contain drop-shadow-[0_14px_30px_rgba(239,68,68,0.35)] transition-transform duration-500 hover:-translate-y-2"
-                />
+            <LiquidGlassPanel
+              accentHex={project.theme.accentHex}
+              tint={0.44}
+              blur={7}
+              className="mt-14 rounded-3xl p-6 sm:p-8"
+            >
+              <div className="grid items-center gap-8 sm:grid-cols-3">
+                <div className="flex justify-center">
+                  <img
+                    src={mediaUrl(project.characterCutouts[0])}
+                    alt="Caine 3D Character Rig"
+                    loading="lazy"
+                    decoding="async"
+                    className="h-56 w-auto object-contain drop-shadow-[0_14px_30px_rgba(239,68,68,0.35)] transition-transform duration-500 hover:-translate-y-2"
+                  />
+                </div>
+                <div className="text-center">
+                  <span className="font-mono text-[10px] font-bold tracking-[0.24em] text-fuchsia-300 uppercase">
+                    {lang === 'en'
+                      ? 'ELASTIC 3D CHARACTER RIGS'
+                      : 'RIGS ELÁSTICOS 3D'}
+                  </span>
+                  <p className="mt-2 font-sans text-2xl font-bold tracking-tight text-white">
+                    Squash, Stretch &amp; LookDev
+                  </p>
+                  <p className="mt-2.5 text-sm leading-relaxed text-zinc-200">
+                    {lang === 'en'
+                      ? 'Custom facial & body rigs sculpted for extreme cartoon expressiveness and retro-digital shading.'
+                      : 'Rigs faciales y corporales personalizados para expresividad extrema y shaders retro-digitales.'}
+                  </p>
+                </div>
+                <div className="flex justify-center">
+                  <img
+                    src={mediaUrl(project.characterCutouts[1])}
+                    alt="Caine Close-Up 3D Rig"
+                    loading="lazy"
+                    decoding="async"
+                    className="h-56 w-auto object-contain drop-shadow-[0_14px_30px_rgba(217,70,239,0.35)] transition-transform duration-500 hover:-translate-y-2"
+                  />
+                </div>
               </div>
-              <div className="text-center">
-                <span className="font-mono text-[10px] font-bold tracking-[0.24em] text-fuchsia-300 uppercase">
-                  {lang === 'en'
-                    ? 'ELASTIC 3D CHARACTER RIGS'
-                    : 'RIGS ELÁSTICOS 3D'}
-                </span>
-                <p className="mt-2 font-sans text-2xl font-bold tracking-tight text-white">
-                  Squash, Stretch &amp; LookDev
-                </p>
-                <p className="mt-2.5 text-sm leading-relaxed text-zinc-300">
-                  {lang === 'en'
-                    ? 'Custom facial & body rigs sculpted for extreme cartoon expressiveness and retro-digital shading.'
-                    : 'Rigs faciales y corporales personalizados para expresividad extrema y shaders retro-digitales.'}
-                </p>
-              </div>
-              <div className="flex justify-center">
-                <img
-                  src={mediaUrl(project.characterCutouts[1])}
-                  alt="Caine Close-Up 3D Rig"
-                  loading="lazy"
-                  decoding="async"
-                  className="h-56 w-auto object-contain drop-shadow-[0_14px_30px_rgba(217,70,239,0.35)] transition-transform duration-500 hover:-translate-y-2"
-                />
-              </div>
-            </div>
+            </LiquidGlassPanel>
           )}
 
-        {/* ======================== EDITORIAL CHAPTERS & HIGHLIGHTS ======================== */}
+        {/* ======================== EDITORIAL CHAPTERS & HIGHLIGHTS (LIQUID GLASS) ======================== */}
         {project.chapters.length > 0 && (
           <div className="mt-14 space-y-10">
             {project.chapters.map((chapter, chIndex) => {
@@ -558,122 +627,146 @@ export const ProjectChapter: React.FC<ProjectChapterProps> = ({
               const flipChapter = (project.order + chIndex) % 2 === 1 && hasMedia
 
               return (
-                <section
+                <LiquidGlassPanel
                   key={chapter.id}
-                  className="rounded-2xl border border-white/[0.09] bg-[#070910]/85 p-6 backdrop-blur-xl sm:p-8"
+                  accentHex={
+                    chIndex % 2 === 0
+                      ? project.theme.accentHex
+                      : project.theme.secondaryHex
+                  }
+                  tint={0.44}
+                  blur={7}
+                  className="rounded-3xl p-6 sm:p-8"
                 >
-                  <div className="mb-7 flex flex-wrap items-baseline justify-between gap-3 border-b border-white/[0.08] pb-4">
-                    <div className="flex items-center gap-3">
-                      <span
-                        className="font-mono text-xs font-bold"
-                        style={{ color: project.theme.accentHex }}
-                      >
-                        {project.indexLabel}.{chIndex + 1}
-                      </span>
-                      <h3 className="font-sans text-xl font-bold tracking-tight text-white sm:text-2xl">
-                        {chapter.title[lang]}
-                      </h3>
-                    </div>
-                  </div>
-
-                  <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-10">
-                    {/* Text & Highlights */}
-                    <div
-                      className={`space-y-5 ${
-                        hasMedia ? 'lg:col-span-6' : 'lg:col-span-12'
-                      } ${flipChapter ? 'lg:order-2' : 'lg:order-1'}`}
-                    >
-                      {chapter.body?.map((p, idx) => (
-                        <p
-                          key={idx}
-                          className="text-sm leading-[1.78] text-zinc-200 sm:text-[16px]"
+                  <section>
+                    <div className="mb-7 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.1] pb-4">
+                      <div className="flex items-center gap-3">
+                        <span
+                          className="inline-flex items-center justify-center rounded-lg border px-2 py-0.5 font-mono text-[11px] font-bold"
+                          style={{
+                            color: project.theme.accentHex,
+                            borderColor: `${project.theme.accentHex}55`,
+                            backgroundColor: `${project.theme.accentHex}14`,
+                          }}
                         >
-                          {p[lang]}
-                        </p>
-                      ))}
-
-                      {chapter.highlights && chapter.highlights.length > 0 && (
-                        <div className="space-y-4">
-                          {chapter.highlights.map((hl, idx) => (
-                            <div
-                              key={idx}
-                              className="rounded-r-xl border-l-2 bg-white/[0.025] py-3 pr-4 pl-5"
-                              style={{
-                                borderLeftColor: `${project.theme.accentHex}99`,
-                              }}
-                            >
-                              <h4
-                                className="font-sans text-sm font-semibold tracking-tight sm:text-[15px]"
-                                style={{ color: project.theme.accentHex }}
-                              >
-                                {hl.title[lang]}
-                              </h4>
-                              <ul className="mt-2 space-y-1.5 text-sm leading-relaxed text-zinc-300">
-                                {hl.bullets.map((b, bIdx) => (
-                                  <li
-                                    key={bIdx}
-                                    className="flex items-start gap-2.5"
-                                  >
-                                    <span
-                                      className="mt-2 h-1 w-1 shrink-0 rounded-full"
-                                      style={{
-                                        backgroundColor:
-                                          project.theme.secondaryHex,
-                                      }}
-                                    />
-                                    <span>{b[lang]}</span>
-                                  </li>
-                                ))}
-                              </ul>
-                            </div>
-                          ))}
-                        </div>
-                      )}
+                          {project.indexLabel}.{chIndex + 1}
+                        </span>
+                        <h3 className="font-sans text-xl font-bold tracking-tight text-white sm:text-2xl">
+                          {chapter.title[lang]}
+                        </h3>
+                      </div>
                     </div>
 
-                    {/* Chapter Paired Media & Video */}
-                    {hasMedia && (
+                    <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-10">
+                      {/* Text & Structured Spec Highlights */}
                       <div
-                        className={`space-y-4 lg:col-span-6 ${
-                          flipChapter ? 'lg:order-1' : 'lg:order-2'
-                        }`}
+                        className={`space-y-5 ${
+                          hasMedia ? 'lg:col-span-6' : 'lg:col-span-12'
+                        } ${flipChapter ? 'lg:order-2' : 'lg:order-1'}`}
                       >
-                        {chapterVideo && (
-                          <VideoPlayer
-                            video={chapterVideo}
-                            lang={lang}
-                            accentHex={project.theme.accentHex}
-                          />
-                        )}
-                        {chapterMedia.length > 0 && (
+                        {chapter.body?.map((p, idx) => (
+                          <p
+                            key={idx}
+                            className="text-sm leading-[1.8] text-zinc-100/95 sm:text-[16px]"
+                          >
+                            {p[lang]}
+                          </p>
+                        ))}
+
+                        {chapter.highlights && chapter.highlights.length > 0 && (
                           <div
-                            className={`grid items-stretch gap-4 ${
-                              chapterMedia.length === 1
-                                ? 'grid-cols-1'
-                                : 'sm:grid-cols-2'
+                            className={`grid gap-3.5 ${
+                              !hasMedia && chapter.highlights.length >= 2
+                                ? 'sm:grid-cols-2 lg:grid-cols-3'
+                                : 'grid-cols-1'
                             }`}
                           >
-                            {chapterMedia.map((asset, mIdx) => (
-                              <ShaderImagePortal
-                                key={asset.id}
-                                asset={asset}
-                                lang={lang}
-                                accentHex={project.theme.accentHex}
-                                aspect={asset.aspect}
-                                onOpen={() => openAssetInFullGallery(asset.id)}
-                                priority={
-                                  project.order === 1 &&
-                                  chIndex === 0 &&
-                                  mIdx === 0
-                                }
-                              />
+                            {chapter.highlights.map((hl, idx) => (
+                              <div
+                                key={idx}
+                                className="relative overflow-hidden rounded-2xl border border-white/[0.12] bg-white/[0.04] p-4 backdrop-blur-md transition-colors duration-300 hover:border-white/25"
+                                style={{
+                                  boxShadow: `inset 2px 0 0 0 ${project.theme.accentHex}CC`,
+                                }}
+                              >
+                                <div className="mb-2 flex items-center justify-between gap-2">
+                                  <h4
+                                    className="font-sans text-sm font-semibold tracking-tight sm:text-[15px]"
+                                    style={{ color: project.theme.accentHex }}
+                                  >
+                                    {hl.title[lang]}
+                                  </h4>
+                                  <span className="font-mono text-[10px] text-zinc-400">
+                                    0{idx + 1}
+                                  </span>
+                                </div>
+                                <ul className="space-y-1.5 text-sm leading-relaxed text-zinc-200">
+                                  {hl.bullets.map((b, bIdx) => (
+                                    <li
+                                      key={bIdx}
+                                      className="flex items-start gap-2.5"
+                                    >
+                                      <span
+                                        className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full"
+                                        style={{
+                                          backgroundColor:
+                                            project.theme.secondaryHex,
+                                        }}
+                                      />
+                                      <span>{b[lang]}</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
                             ))}
                           </div>
                         )}
                       </div>
-                    )}
-                  </div>
-                </section>
+
+                      {/* Chapter Paired Media & Video */}
+                      {hasMedia && (
+                        <div
+                          className={`space-y-4 lg:col-span-6 ${
+                            flipChapter ? 'lg:order-1' : 'lg:order-2'
+                          }`}
+                        >
+                          {chapterVideo && (
+                            <VideoPlayer
+                              video={chapterVideo}
+                              lang={lang}
+                              accentHex={project.theme.accentHex}
+                            />
+                          )}
+                          {chapterMedia.length > 0 && (
+                            <div
+                              className={`grid items-stretch gap-4 ${
+                                chapterMedia.length === 1
+                                  ? 'grid-cols-1'
+                                  : 'sm:grid-cols-2'
+                              }`}
+                            >
+                              {chapterMedia.map((asset, mIdx) => (
+                                <ShaderImagePortal
+                                  key={asset.id}
+                                  asset={asset}
+                                  lang={lang}
+                                  accentHex={project.theme.accentHex}
+                                  aspect={asset.aspect}
+                                  onOpen={() => openAssetInFullGallery(asset.id)}
+                                  priority={
+                                    project.order === 1 &&
+                                    chIndex === 0 &&
+                                    mIdx === 0
+                                  }
+                                />
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </section>
+                </LiquidGlassPanel>
               )
             })}
           </div>

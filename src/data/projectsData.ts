@@ -395,12 +395,34 @@ export const PROJECTS_DATA: ProjectData[] = [
         },
         body: [
           {
-            en: "Kane no Hibiki's graphic design reinterprets ukiyo-e art using animated 2D/3D assets on separate layers. The greatest technical challenge was adapting this rich iconography to the building’s surface and linking it to the physical sensors. By mapping the readings from the ultrasonic sensors to the animation parameters, we were able to make the architecture respond to people’s proximity without losing the compositional rigor of traditional Japanese prints.",
-            es: 'El diseño gráfico de Kane no Hibiki reinterpreta el arte ukiyo-e mediante recursos animados 2D/3D en capas separadas. El mayor reto técnico fue adaptar esta rica iconografía a la superficie del edificio y enlazarla con los sensores físicos. Al mapear las lecturas de los sensores ultrasónicos a los parámetros de animación, logramos que la arquitectura respondiera a la cercanía del público sin perder el rigor compositivo del grabado tradicional japonés.',
+            en: "Kane no Hibiki's graphic design reinterprets ukiyo-e art using animated 2D/3D assets on separate layers, calibrated directly to the library's masonry geometry and linked to live physical sensors.",
+            es: 'El diseño gráfico de Kane no Hibiki reinterpreta el arte ukiyo-e mediante recursos animados 2D/3D en capas separadas, calibrados a la geometría de la biblioteca y enlazados a sensores físicos en tiempo real.',
+          },
+        ],
+        highlights: [
+          {
+            title: {
+              en: 'Ultrasonic Proximity Sensing',
+              es: 'Sensado Ultrasónico de Proximidad',
+            },
+            bullets: [
+              {
+                en: 'Network of ultrasonic sensors measures live foot-traffic distance (0.4m – 6.0m) and streams OSC data directly into the projection engine.',
+                es: 'Red de sensores ultrasónicos que mide distancia peatonal en vivo (0.4m – 6.0m) y envía datos OSC al motor de proyección.',
+              },
+            ],
           },
           {
-            en: 'To bring the library’s façade to life, we designed an interactive mechanism based on proximity layers. As people approach the building, a network of ultrasonic sensors measures the distance and directly influences the composition: the koi fish alter the fluidity of their swimming, the cherry blossoms intensify their brilliance, and the background tones transform. This section illustrates the relationship between foot traffic, sensor coverage, and the environment’s immediate visual response.',
-            es: 'Para dar vida a la fachada de la biblioteca diseñamos un mecanismo interactivo basado en capas de proximidad. Conforme las personas se acercan al edificio, una red de sensores ultrasónicos mide la distancia e influye directamente en la composición: los peces koi alteran la fluidez de su nado, los cerezos intensifican su brillo y los tonos de fondo se transforman.',
+            title: {
+              en: 'Multi-Layer Reactive Ukiyo-e',
+              es: 'Capas Ukiyo-e Reactivas en Vivo',
+            },
+            bullets: [
+              {
+                en: 'Approaching visitors dynamically modulate koi swimming velocity, sakura blossom brilliance, and background chromatic shifts.',
+                es: 'La cercanía del público modula dinámicamente la fluidez de los peces koi, el brillo del sakura y los cambios cromáticos de fondo.',
+              },
+            ],
           },
         ],
         mediaIds: ['knh-koi', 'knh-dragon-purple'],
@@ -413,8 +435,34 @@ export const PROJECTS_DATA: ProjectData[] = [
         },
         body: [
           {
-            en: 'Kane no Hibiki pays homage to Japan’s visual heritage by interweaving elements rich in symbolism: the perseverance of the koi fish, the longevity of the tsuru cranes, and the fleeting beauty of the cherry blossom (sakura). This section highlights the illustrative details, the traditional calligraphic typography, and the variations in the color palette that the façade dynamically adopts as the public interacts with the space.',
-            es: 'Kane no Hibiki rinde homenaje al patrimonio visual de Japón entrelazando elementos llenos de simbolismo: la perseverancia del pez koi, la longevidad de las grullas tsuru y la belleza efímera de la flor de cerezo (sakura). Esta sección destaca los detalles ilustrativos, la tipografía caligráfica tradicional y las variaciones de paleta cromática que la fachada adopta dinámicamente cuando el público interactúa con el espacio.',
+            en: 'An architectural tribute to Japan’s visual heritage—weaving illustrative detail, traditional calligraphy, and dynamic color palettes across the façade.',
+            es: 'Un homenaje arquitectónico al patrimonio visual de Japón que entrelaza detalle ilustrativo, caligrafía tradicional y paletas dinámicas sobre la fachada.',
+          },
+        ],
+        highlights: [
+          {
+            title: {
+              en: 'Koi · Perseverance',
+              es: 'Koi · Perseverancia',
+            },
+            bullets: [
+              {
+                en: 'Fluid aquatic currents accelerating in response to crowd density near the base of the façade.',
+                es: 'Corrientes fluidas que aceleran según la densidad y cercanía del público frente a la fachada.',
+              },
+            ],
+          },
+          {
+            title: {
+              en: 'Tsuru & Sakura · Ephemeral Beauty',
+              es: 'Tsuru y Sakura · Belleza Efímera',
+            },
+            bullets: [
+              {
+                en: 'Golden cranes and luminous cherry blossoms blooming across calibrated brick planes with calligraphic accents.',
+                es: 'Grullas doradas y flores de cerezo luminosas desplegándose sobre planos calibrados con acentos caligráficos.',
+              },
+            ],
           },
         ],
         mediaIds: [
@@ -663,8 +711,34 @@ export const PROJECTS_DATA: ProjectData[] = [
         },
         body: [
           {
-            en: "Sogno connects the printed object with the digital environment through a dual-interaction architecture. Using real-time image recognition, the book's illustrations act as visual markers that trigger 3D animations, sound effects, and touch-interactive layers on the mobile screen, enriching the reading experience without disrupting its flow.",
-            es: 'Sogno conecta el objeto impreso con el entorno digital mediante una arquitectura de doble interacción. Mediante reconocimiento de imágenes en tiempo real, las ilustraciones del libro actúan como marcadores visuales que activan animaciones 3D, efectos de sonido y capas táctiles interactivas en la pantalla móvil, enriqueciendo la lectura sin interrumpir su fluidez.',
+            en: "Sogno connects the printed object with the digital environment through a dual-interaction architecture where editorial illustrations become live interactive portals.",
+            es: 'Sogno conecta el objeto impreso con el entorno digital mediante una arquitectura de doble interacción donde cada ilustración editorial se convierte en un portal vivo.',
+          },
+        ],
+        highlights: [
+          {
+            title: {
+              en: 'Real-Time Image Tracking (SOGNO I)',
+              es: 'Rastreo de Imagen en Tiempo Real (SOGNO I)',
+            },
+            bullets: [
+              {
+                en: 'Printed book pages act as optical markers triggering 3D animations, spatial audio, and touch layers without interrupting reading flow.',
+                es: 'Las páginas impresas actúan como marcadores ópticos que disparan animaciones 3D, audio espacial y capas táctiles sin interrumpir la lectura.',
+              },
+            ],
+          },
+          {
+            title: {
+              en: 'LiDAR Physical Digitization (SOGNO II)',
+              es: 'Digitalización Física LiDAR (SOGNO II)',
+            },
+            bullets: [
+              {
+                en: 'Handcrafted cardboard maquettes scanned via Polycam LiDAR transform into playable 360° Augmented Reality stages.',
+                es: 'Maquetas artesanales escaneadas con Polycam LiDAR se transforman en escenarios jugables de Realidad Aumentada en 360°.',
+              },
+            ],
           },
         ],
         mediaIds: ['sog-ar-book', 'sog-ar-room-park', 'sog-ui-collage', 'sog-ui-sketches'],

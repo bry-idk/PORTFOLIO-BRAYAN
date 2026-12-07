@@ -268,210 +268,186 @@ const MODE_MAIN_BODIES: Record<number, string> = {
     exposure = 0.94;
   `,
 
-  // MODE 1: Kane no Hibiki — Subtle Brick Relief, Ukiyo-e Ink Ripples & Sakura/Ash
+  // MODE 1: Kane no Hibiki — Architectural Projection Mapping, Acoustic Bell Resonance & Crisp Sakura Petals
   1: /* glsl */ `
     float prox = clamp(uParamA, 0.0, 1.0);
-    float rippleFreq = mix(10.0, 26.0, prox);
-    float rippleAmp = mix(0.0022, 0.013, prox) + velMag * 0.0035;
-    float inkFlow = fbm2(uv * vec2(4.5 * aspect, 4.5) + vec2(uTime * 0.22 - vel.x * 0.35, -uTime * 0.18));
-    vec2 waveUv = uv + vec2(
-      sin(uv.y * rippleFreq + uTime * (1.7 + prox * 3.1) + inkFlow * 2.4) * rippleAmp,
-      cos(uv.x * rippleFreq * 0.78 - uTime * 1.45 + inkFlow * 2.0) * rippleAmp * 0.65
-    );
 
-    // Subtle architectural running-bond brick bump-normal relief (tuned so artwork stays crisp)
-    float rowIdx = floor(uv.y * 22.0);
-    float rowOffset = 0.5 * mod(rowIdx, 2.0);
-    float brickU = fract(uv.x * 16.0 + rowOffset);
-    float brickV = fract(uv.y * 22.0);
-    float mortarX = smoothstep(0.93, 0.99, brickU) + invSmoothstep(0.01, 0.07, brickU);
-    float mortarY = smoothstep(0.90, 0.98, brickV) + invSmoothstep(0.02, 0.10, brickV);
-    float mortarMask = clamp(mortarX + mortarY, 0.0, 1.0);
-    float bevelX = smoothstep(0.88, 0.97, brickU) - invSmoothstep(0.03, 0.12, brickU);
-    float bevelY = smoothstep(0.85, 0.96, brickV) - invSmoothstep(0.04, 0.15, brickV);
-
-    vec3 baseSrgb = sampleCover(waveUv);
+    // Subtle 2.5D architectural perspective shift — zero funhouse warping on building geometry
+    vec2 sceneUv = clamp(uv + (m - 0.5) * 0.007 + vel * exp(-distM * 3.0) * 0.002, 0.002, 0.998);
+    vec3 baseSrgb = sampleCover(sceneUv);
     vec3 baseLin = toLinear(baseSrgb);
     float baseLuma = lumaOf(baseSrgb);
-    vec3 bloomLin = sampleOpticalBloom(waveUv, texel, 0.56);
 
-    vec3 imgN = estimateNormal(waveUv, texel * 1.4, baseLuma, 2.6);
-    vec3 brickN = normalize(imgN + vec3(bevelX * 0.28, bevelY * 0.28, 0.0));
-    vec3 lightData = cursorLightSpecRim(brickN, uv, m, aspect, 36.0, 2.4);
+    // Strict architectural facade mask: keeps night sky pitch-black and clean (zero fake sky bricks)
+    float facadeMask = smoothstep(0.045, 0.22, baseLuma);
 
-    // Luminous ukiyo-e golden ink-wash fluid currents
-    float inkCrest = smoothstep(0.56, 0.88, fbm2(waveUv * vec2(7.0 * aspect, 7.0) + vec2(-uTime * 0.32, uTime * 0.24)));
-    float inkRibbon = pow(max(sin((uv.x * 11.0 + uv.y * 7.0 + inkFlow * 4.5) - uTime * (1.8 + prox * 2.0)) * 0.5 + 0.5, 0.0001), 5.0);
+    // Real projection-mapped artwork edge detection (traces kanji, cranes, roofline & pagoda strokes)
+    float lR = lumaOf(sampleCover(sceneUv + vec2(texel.x * 1.4, 0.0)));
+    float lU = lumaOf(sampleCover(sceneUv + vec2(0.0, texel.y * 1.4)));
+    float edgeMag = clamp(length(vec2(baseLuma - lR, baseLuma - lU)) * 5.2, 0.0, 1.0) * facadeMask;
 
-    // Multi-ring ultrasonic sonar shockwaves with chromatic rim bloom
-    float freqA = 28.0 + prox * 16.0;
-    float speedA = 4.6 + prox * 2.4;
-    float chromaShift = 0.012 + prox * 0.012 + velMag * 0.008;
-    float sonarR = pow(max(sin((distM + chromaShift) * freqA - uTime * speedA) * 0.5 + 0.5, 0.0001), 6.0);
-    float sonarG = pow(max(sin(distM * freqA - uTime * speedA) * 0.5 + 0.5, 0.0001), 6.0);
-    float sonarB = pow(max(sin((distM - chromaShift) * freqA - uTime * speedA) * 0.5 + 0.5, 0.0001), 6.0);
-    float sonarSub = pow(max(sin(distM * 14.5 - uTime * 3.0) * 0.5 + 0.5, 0.0001), 9.0);
-    float sonarEnv = exp(-distM * (2.85 - prox * 1.35));
-    vec3 sonarChroma = vec3(sonarR, sonarG * 0.85, sonarB * 1.15) * sonarEnv;
+    vec3 N = estimateNormal(sceneUv, texel * 1.3, baseLuma, 2.2);
+    vec3 lightData = cursorLightSpecRim(N, uv, m, aspect, 42.0, 2.8);
 
-    vec3 lanternGold = vec3(1.0, 0.72, 0.22);
-    vec3 sakuraRose = vec3(1.0, 0.30, 0.56);
-    vec3 shrineViolet = vec3(0.58, 0.24, 0.98);
-    vec3 sakuraPalette = mix(lanternGold, sakuraRose, prox);
+    // Warm gold-leaf & sakura-rose projection brilliance palette
+    vec3 goldLeaf = vec3(1.0, 0.78, 0.34);
+    vec3 sakuraPink = vec3(1.0, 0.38, 0.62);
+    vec3 shrineCrimson = vec3(0.96, 0.22, 0.42);
+    vec3 projTint = mix(goldLeaf, sakuraPink, 0.35 + prox * 0.45);
 
-    // Layered falling illuminated sakura petals (7 petals)
+    // Cursor-steered architectural projector beam (masked cleanly to the lit building surface)
+    float projBeam = exp(-distM * (2.25 - prox * 0.55)) * facadeMask;
+    float highlightGuard = 1.0 - smoothstep(0.75, 0.98, baseLuma) * 0.65;
+
+    // Single refined ultrasonic acoustic bell resonance wave ("Kane no Hibiki" = Sound of the Bell)
+    float pulseCycle = fract(uTime * (0.28 + prox * 0.22));
+    float pulseR = pulseCycle * (0.55 + prox * 0.45);
+    float bellWave = exp(-abs(distM - pulseR) * 58.0) * (1.0 - pulseCycle) * facadeMask;
+    float bellGlow = exp(-abs(distM - pulseR) * 16.0) * (1.0 - pulseCycle) * 0.22 * facadeMask;
+    vec3 bellResonance = mix(goldLeaf, sakuraPink, pulseCycle) * (bellWave * 0.85 + bellGlow) * (0.35 + prox * 0.65) * highlightGuard;
+
+    // Luminous projection edge tracing activated by ultrasonic proximity & bell wave
+    float traceEnergy = (0.14 + prox * 0.36) * (0.35 + projBeam * 0.65) + bellWave * 0.65;
+    vec3 projectionTrace = mix(goldLeaf, sakuraPink, 0.45) * edgeMag * traceEnergy * highlightGuard;
+
+    // Crisp architectural specular glint across real mapped masonry
+    vec3 facadeSpec = projTint * lightData.y * projBeam * (0.22 + prox * 0.32) * highlightGuard;
+    vec3 facadeRim = shrineCrimson * lightData.z * facadeMask * (0.12 + prox * 0.16);
+
+    // Controlled highlight halation strictly on bright projected artwork
+    vec3 bloomLin = sampleOpticalBloom(sceneUv, texel * 1.1, 0.66) * (0.18 + prox * 0.14) * facadeMask;
+
+    // 10 crisp illuminated tumbling sakura petals drifting cleanly across the night air
     vec3 petalLight = vec3(0.0);
-    for (int i = 0; i < 7; i++) {
+    for (int i = 0; i < 10; i++) {
       float fi = float(i);
-      float depth = mix(0.6, 1.25, mod(fi, 3.0) * 0.5);
+      float depth = mix(0.65, 1.25, mod(fi, 3.0) * 0.5);
       vec2 pPos = vec2(
-        fract(0.14 * fi + uTime * (0.042 + 0.014 * depth) + sin(uTime * 1.3 + fi * 2.1) * 0.045 + vel.x * 0.05 * depth),
-        fract(0.92 - 0.14 * fi - uTime * (0.055 + 0.022 * depth))
+        fract(0.113 * fi + 0.06 + uTime * (0.026 + 0.010 * depth) + sin(uTime * 0.95 + fi * 2.1) * 0.032 + vel.x * 0.025 * depth),
+        fract(0.94 - 0.107 * fi - uTime * (0.036 + 0.015 * depth))
       );
       vec2 d = (uv - pPos) * vec2(aspect, 1.0);
-      float ang = uTime * (1.15 + 0.28 * fi) + fi * 1.85;
+      float ang = uTime * (0.85 + 0.22 * mod(fi, 4.0)) + fi * 1.75;
       float ca = cos(ang);
       float sa = sin(ang);
       vec2 rd = vec2(ca * d.x - sa * d.y, sa * d.x + ca * d.y);
-      float petalSize = 0.016 * depth;
-      float notch = 1.0 + 0.22 * smoothstep(0.0, petalSize, rd.x);
-      float pDist = length(rd * vec2(1.0, 2.15 * notch));
-      float petalMask = invSmoothstep(petalSize * 0.22, petalSize, pDist);
-      float cursorGlow = 0.55 + 0.75 * exp(-length((pPos - m) * vec2(aspect, 1.0)) * 3.0);
-      vec3 pTint = mix(sakuraRose, vec3(1.0, 0.84, 0.88), 0.35 * cursorGlow);
-      petalLight += pTint * petalMask * cursorGlow * (0.52 + 0.48 * prox);
+      float pSize = 0.0115 * depth;
+      float notch = 1.0 + 0.24 * smoothstep(0.0, pSize, rd.x);
+      float pDist = length(rd * vec2(1.0, 2.2 * notch));
+      float petalMask = invSmoothstep(pSize * 0.3, pSize, pDist);
+      float nearBeam = 0.55 + 0.85 * exp(-length((pPos - m) * vec2(aspect, 1.0)) * 3.2);
+      vec3 pTint = mix(sakuraPink, vec3(1.0, 0.88, 0.92), 0.45 * nearBeam);
+      petalLight += pTint * petalMask * nearBeam * (0.45 + prox * 0.45);
     }
 
-    // Golden floating shrine ash motes (6 embers)
-    vec3 ashLight = vec3(0.0);
-    for (int i = 0; i < 6; i++) {
-      float fi = float(i) + 7.0;
+    // 8 fine pinpoint gold-leaf shrine sparks
+    vec3 goldSparks = vec3(0.0);
+    for (int i = 0; i < 8; i++) {
+      float fi = float(i) + 10.0;
       vec2 aPos = vec2(
-        fract(0.17 * fi + sin(uTime * (0.65 + 0.09 * fi) + fi) * 0.07 + vel.x * 0.04),
-        fract(0.19 * fi + uTime * (0.032 + 0.011 * mod(fi, 3.0)))
+        fract(0.151 * fi + sin(uTime * (0.42 + 0.06 * mod(fi, 4.0)) + fi) * 0.05 + vel.x * 0.02),
+        fract(0.173 * fi + uTime * (0.020 + 0.008 * mod(fi, 3.0)))
       );
       float ad = length((uv - aPos) * vec2(aspect, 1.0));
-      float flicker = 0.55 + 0.45 * sin(uTime * (4.2 + fi * 0.7) + fi * 2.1);
-      ashLight += lanternGold * (exp(-ad * 58.0) + exp(-ad * 20.0) * 0.22) * flicker * (0.45 + prox * 0.55);
+      float flicker = 0.48 + 0.52 * sin(uTime * (3.1 + mod(fi, 5.0) * 0.6) + fi * 1.9);
+      goldSparks += goldLeaf * (exp(-ad * 88.0) * 0.95 + exp(-ad * 26.0) * 0.16) * flicker * (0.38 + prox * 0.50);
     }
 
-    float projBeam = exp(-distM * 1.9);
-    vec3 brickSpec = mix(lanternGold, sakuraRose, prox * 0.65) * lightData.y * (0.36 + prox * 0.38) * (0.45 + 0.55 * projBeam);
-    vec3 brickRim = shrineViolet * lightData.z * 0.26;
-    vec3 litFacade = baseLin * (0.72 + lightData.x * 0.38 + prox * 0.20) * (1.0 - mortarMask * 0.075);
-
-    hdrCol =
-      litFacade +
-      bloomLin * 0.40 +
-      brickSpec +
-      brickRim +
-      lanternGold * (inkCrest * (0.14 + prox * 0.26) + inkRibbon * 0.15 * (0.35 + prox)) +
-      mix(sakuraPalette, shrineViolet, clamp(distM * 1.25, 0.0, 1.0)) * (sonarChroma * 0.72 + vec3(sonarSub * sonarEnv * 0.52)) * (0.45 + prox * 0.70) +
-      petalLight +
-      ashLight;
-    vigStrength = 0.30;
-    grainStrength = 0.020;
-    exposure = 0.88;
+    // Preserve authentic architectural shadow contrast while enriching projected brilliance
+    vec3 litFacade = baseLin * (0.88 + projBeam * (0.16 + lightData.x * 0.22 + prox * 0.18));
+    hdrCol = litFacade + bloomLin + facadeSpec + facadeRim + projectionTrace + bellResonance + petalLight + goldSparks;
+    vigStrength = 0.26;
+    grainStrength = 0.016;
+    exposure = 0.94;
   `,
 
-  // MODE 2: SOGNO — LiDAR 3x3 Sobel Hologram, Volumetric Laser & Refraction Rim
+  // MODE 2: SOGNO — Tactile AR Spatial Lens, LiDAR Topographic Contours & Refractive Portal Rim
   2: /* glsl */ `
-    float radius = 0.20 + clamp(uParamA, 0.0, 1.0) * 0.22;
-    float insideLens = invSmoothstep(radius - 0.014, radius + 0.014, distM);
+    float radius = 0.19 + clamp(uParamA, 0.0, 1.0) * 0.21;
+    float insideLens = invSmoothstep(radius - 0.012, radius + 0.012, distM);
 
-    // Chromatic aberration refraction rim along the glass LiDAR lens ring
-    float rimBand = exp(-abs(distM - radius) * 34.0);
+    // Subtle Liquid-Glass optical refraction along the AR portal lens rim
+    float rimBand = exp(-abs(distM - radius) * 38.0);
     vec2 radDir = deltaM / (distM + 0.0001);
-    float rimDisp = rimBand * (0.010 + velMag * 0.008);
+    float rimDisp = rimBand * (0.0085 + velMag * 0.005);
+    vec2 lensUv = uv - radDir * (insideLens * 0.008 * (1.0 - distM / max(radius, 0.01)));
     vec3 baseSrgb = vec3(
-      sampleCover(uv + radDir * rimDisp).r,
-      sampleCover(uv).g,
-      sampleCover(uv - radDir * rimDisp).b
+      sampleCover(lensUv + radDir * rimDisp).r,
+      sampleCover(lensUv).g,
+      sampleCover(lensUv - radDir * rimDisp).b
     );
     vec3 baseLin = toLinear(baseSrgb);
-    vec3 bloomLin = sampleOpticalBloom(uv, texel, 0.58);
-
-    // True 3x3 Sobel edge operator on image luminance
-    vec2 sobelTexel = 1.6 / max(uResolution, vec2(1.0));
-    float tl = lumaOf(sampleCover(uv + vec2(-sobelTexel.x,  sobelTexel.y)));
-    float tc = lumaOf(sampleCover(uv + vec2(0.0,            sobelTexel.y)));
-    float tr = lumaOf(sampleCover(uv + vec2( sobelTexel.x,  sobelTexel.y)));
-    float ml = lumaOf(sampleCover(uv + vec2(-sobelTexel.x,  0.0)));
     float mc = lumaOf(baseSrgb);
-    float mr = lumaOf(sampleCover(uv + vec2( sobelTexel.x,  0.0)));
-    float bl = lumaOf(sampleCover(uv + vec2(-sobelTexel.x, -sobelTexel.y)));
-    float bc = lumaOf(sampleCover(uv + vec2(0.0,           -sobelTexel.y)));
-    float br = lumaOf(sampleCover(uv + vec2( sobelTexel.x, -sobelTexel.y)));
+
+    // Clean 3x3 Sobel structural wireframe detection for LiDAR mesh overlay
+    vec2 sobelTexel = 1.4 / max(uResolution, vec2(1.0));
+    float tl = lumaOf(sampleCover(lensUv + vec2(-sobelTexel.x,  sobelTexel.y)));
+    float tc = lumaOf(sampleCover(lensUv + vec2(0.0,            sobelTexel.y)));
+    float tr = lumaOf(sampleCover(lensUv + vec2( sobelTexel.x,  sobelTexel.y)));
+    float ml = lumaOf(sampleCover(lensUv + vec2(-sobelTexel.x,  0.0)));
+    float mr = lumaOf(sampleCover(lensUv + vec2( sobelTexel.x,  0.0)));
+    float bl = lumaOf(sampleCover(lensUv + vec2(-sobelTexel.x, -sobelTexel.y)));
+    float bc = lumaOf(sampleCover(lensUv + vec2(0.0,           -sobelTexel.y)));
+    float br = lumaOf(sampleCover(lensUv + vec2( sobelTexel.x, -sobelTexel.y)));
 
     float gx = -tl - 2.0 * ml - bl + tr + 2.0 * mr + br;
     float gy = -tl - 2.0 * tc - tr + bl + 2.0 * bc + br;
-    float sobelEdge = clamp(length(vec2(gx, gy)) * 2.45, 0.0, 1.0);
+    float sobelEdge = smoothstep(0.14, 0.65, length(vec2(gx, gy)) * 1.85);
 
-    vec3 N = normalize(vec3(-gx * 2.4, -gy * 2.4, 1.0));
-    vec3 lightData = cursorLightSpecRim(N, uv, m, aspect, 48.0, 2.2);
+    // Topographic LiDAR elevation contours & subtle spatial vertex dots (Polycam / ARKit aesthetic)
+    float topoPhase = mc * 16.0 - uTime * 0.55;
+    float topoLine = smoothstep(0.88, 0.985, abs(sin(topoPhase))) * 0.55;
 
-    // Holographic 3D point-cloud elevation sparkles displaced by luminance depth
-    vec2 parallaxUv = uv - deltaM * (mc - 0.4) * 0.045;
-    vec2 gridCell = floor(parallaxUv * vec2(58.0, 34.0));
-    vec2 grid = fract(parallaxUv * vec2(58.0, 34.0)) - 0.5;
-    float dotRadius = mix(0.09, 0.24, mc);
-    float lidarDot = invSmoothstep(dotRadius - 0.04, dotRadius + 0.05, length(grid));
-    float cellRand = hash(gridCell);
-    float sparkle = smoothstep(0.84, 0.99, sin(uTime * (3.5 + cellRand * 4.5) + cellRand * 18.0) * 0.5 + 0.5) *
-      lidarDot * (0.35 + mc * 0.85 + sobelEdge * 0.75);
+    vec2 meshUv = lensUv * vec2(44.0 * aspect, 44.0);
+    vec2 meshCell = fract(meshUv) - 0.5;
+    float vertexDot = invSmoothstep(0.06, 0.12, length(meshCell)) * (0.28 + sobelEdge * 0.72);
 
-    // Animated volumetric laser scanline beam with anamorphic specular flare
-    float sweepPos = fract(uTime * 0.26);
-    float distSweep = uv.y - sweepPos;
-    float laserCore = exp(-abs(distSweep) * 68.0);
-    float laserTrail = exp(-max(distSweep, 0.0) * 11.0) * step(0.0, distSweep) * 0.42;
-    float radialPulse = exp(-abs(distM - fract(uTime * 0.44) * radius) * 44.0);
-    float anamorphicFlare = laserCore * exp(-abs(uv.x - m.x) * 3.8) * (0.55 + sobelEdge * 0.85);
+    // Expanding LiDAR spatial depth-scan wave radiating organically from the cursor
+    float scanCycle = fract(uTime * 0.36);
+    float scanR = scanCycle * radius * 1.15;
+    float scanRing = exp(-abs(distM - scanR) * 52.0) * (1.0 - scanCycle);
+    float scanWake = exp(-max(scanR - distM, 0.0) * 14.0) * step(distM, scanR) * (1.0 - scanCycle) * 0.35;
 
-    vec3 holoCyan = vec3(0.08, 0.88, 1.0);
-    vec3 holoViolet = vec3(0.58, 0.26, 1.0);
-    vec3 depthCol = mix(holoCyan, holoViolet, clamp(mc * 0.82 + uv.x * 0.28, 0.0, 1.0));
-    vec3 edgePeak = mix(depthCol, vec3(0.96, 1.0, 1.0), pow(max(sobelEdge, 0.0001), 1.8));
+    vec3 sognoCyan = vec3(0.20, 0.92, 1.0);
+    vec3 sognoViolet = vec3(0.64, 0.36, 1.0);
+    vec3 sognoPearl = vec3(0.92, 0.98, 1.0);
+    vec3 holoTint = mix(sognoViolet, sognoCyan, clamp(mc * 0.75 + (1.0 - distM / max(radius, 0.01)) * 0.45, 0.0, 1.0));
 
-    vec3 lidarView =
-      baseLin * 0.16 +
-      edgePeak * sobelEdge * (1.15 + lightData.y * 0.75) +
-      depthCol * (lidarDot * (0.24 + mc * 0.65) + laserTrail + radialPulse * 0.42) +
-      vec3(0.75, 0.98, 1.0) * (laserCore * 0.95 + anamorphicFlare * 0.85 + sparkle * 1.35) +
-      holoCyan * lightData.z * 0.28;
+    // Keep physical handcrafted maquette rich & recognizable inside the AR portal while overlaying clean LiDAR telemetry
+    vec3 arPortalView =
+      baseLin * 0.66 +
+      mix(holoTint, sognoPearl, 0.45) * sobelEdge * (0.55 + scanRing * 0.85) +
+      holoTint * (topoLine * (0.35 + scanWake * 1.1) + vertexDot * 0.24) +
+      sognoCyan * scanRing * 0.58;
 
-    // Subtle ambient depth calibration dust (5 motes)
-    vec3 depthDust = vec3(0.0);
-    for (int i = 0; i < 5; i++) {
+    // Dreamlike floating AR starlight motes
+    vec3 dreamMotes = vec3(0.0);
+    for (int i = 0; i < 8; i++) {
       float fi = float(i);
       vec2 dp = vec2(
-        fract(0.21 * fi + uTime * (0.015 + 0.005 * mod(fi, 3.0)) + vel.x * 0.03),
-        fract(0.23 * fi + sin(uTime * 0.45 + fi * 1.9) * 0.06)
+        fract(0.167 * fi + 0.08 + uTime * (0.014 + 0.005 * mod(fi, 3.0)) + vel.x * 0.025),
+        fract(0.211 * fi + sin(uTime * 0.45 + fi * 1.8) * 0.055)
       );
       float dd = length((uv - dp) * vec2(aspect, 1.0));
-      float dTwinkle = 0.4 + 0.6 * sin(uTime * (2.5 + fi) + fi * 2.7);
-      depthDust += mix(holoCyan, holoViolet, mod(fi, 2.0)) * exp(-dd * 62.0) * dTwinkle * 0.42;
+      float dTwinkle = 0.45 + 0.55 * sin(uTime * (2.2 + mod(fi, 4.0) * 0.6) + fi * 2.3);
+      dreamMotes += mix(sognoCyan, sognoViolet, mod(fi, 2.0)) * (exp(-dd * 78.0) * 0.9 + exp(-dd * 24.0) * 0.16) * dTwinkle * 0.45;
     }
 
-    // Animated AR targeting reticle + glossy lens rim highlight
+    // Refined minimalist optical glass portal rim & delicate rotating AR calibration arc
     float angle = atan(deltaM.y, deltaM.x);
-    float outerRing = invSmoothstep(0.001, 0.0085, abs(distM - radius));
-    float innerDashed = invSmoothstep(0.001, 0.0055, abs(distM - radius * 0.72)) *
-      step(0.0, sin(angle * 16.0 + uTime * 1.45));
-    float cardinalTicks = invSmoothstep(0.0, 0.018, abs(distM - radius * 1.06)) *
-      pow(max(abs(cos(angle * 2.0)), abs(sin(angle * 2.0))), 24.0);
-    float crosshair =
-      (invSmoothstep(0.0, 0.0038, abs(deltaM.x)) * step(0.012, abs(deltaM.y)) * step(abs(deltaM.y), 0.045)) +
-      (invSmoothstep(0.0, 0.0038, abs(deltaM.y)) * step(0.012, abs(deltaM.x)) * step(abs(deltaM.x), 0.045));
-    float glassRimSpec = rimBand * pow(max(dot(radDir, normalize(vec2(-0.6, 0.8))), 0.0001), 3.0) * 0.65;
+    float outerRing = invSmoothstep(0.001, 0.0055, abs(distM - radius));
+    float arcSeg = invSmoothstep(0.001, 0.0045, abs(distM - radius * 1.055)) *
+      smoothstep(0.55, 0.85, cos(angle * 4.0 - uTime * 0.65));
+    float glassRimSpec = rimBand * pow(max(dot(radDir, normalize(vec2(-0.6, 0.8))), 0.0001), 3.0) * 0.72;
+    vec3 portalRimCol =
+      mix(sognoViolet, sognoCyan, 0.5 + 0.5 * sin(angle * 2.0 + uTime * 0.8)) * (outerRing * 0.85 + arcSeg * 0.65) +
+      sognoPearl * glassRimSpec;
 
-    float reticle = clamp(outerRing + innerDashed * 0.55 + cardinalTicks * 0.85 + crosshair * 0.8, 0.0, 1.0);
-    vec3 reticleCol = vec3(0.24, 0.96, 1.0) * reticle * 1.05 + vec3(0.85, 0.98, 1.0) * glassRimSpec;
-
-    hdrCol = mix(baseLin + bloomLin * 0.25, lidarView + bloomLin * 0.45, insideLens) + reticleCol + depthDust;
-    vigStrength = 0.26;
-    grainStrength = 0.016;
-    exposure = 0.88;
+    vec3 bloomLin = sampleOpticalBloom(lensUv, texel * 1.1, 0.66) * 0.18;
+    hdrCol = mix(baseLin + bloomLin, arPortalView + bloomLin * 1.2, insideLens) + portalRimCol + dreamMotes;
+    vigStrength = 0.24;
+    grainStrength = 0.014;
+    exposure = 0.94;
   `,
 
   // MODE 3: Notas y Colores — Synesthetic Stage, Radial Shockwaves & Polar Starlight Bursts

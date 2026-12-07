@@ -364,6 +364,23 @@ body {
     drop-shadow(0 8px 28px rgba(0, 0, 0, 0.6));
 }
 
+/* Per-project monumental animated liquid-light heading */
+.project-title-fluid {
+  background-image: linear-gradient(
+    100deg,
+    #ffffff 0%,
+    var(--proj-accent, #2eff7b) 32%,
+    #ffffff 54%,
+    var(--proj-secondary, #8b3dff) 78%,
+    #ffffff 100%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: heroFluidFlow 10s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
