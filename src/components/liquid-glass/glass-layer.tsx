@@ -977,7 +977,7 @@ export function GlassLayer({
           // What the rim of clear glass mirrors: the page around it. Tinted glass mirrors nothing.
           reflection: !clear ? undefined : {
             height: sh,
-            live,
+            live: live && w * h <= 120_000,
             paint: (around, reach) => {
               const r = host.getBoundingClientRect()
               const box = { left: r.left + (r.width - w) / 2 - padX, top: r.top + (r.height - h) / 2 - padTop, width: w + 2 * padX + spare, height: h + padTop + padBottom }
@@ -1056,7 +1056,7 @@ export function GlassLayer({
                   // phone. It takes one once the scroll has ended instead, for what the scroll brought in.
                   // (Glass inside its picture takes the next one where it comes to rest, or at once
                   // when the colour of the page itself has changed: a theme.)
-                  const aged = now - page.at > (live ? 12 : 120)
+                  const aged = now - page.at > (live ? 40 : 120)
                   const carried = rides && byScroll
                   const again = !!page.ctx && (page.stale || (holds ? recoloured : (moved && !rides) || (aged && !carried)))
                   clearTimeout(page.timer)
@@ -1257,6 +1257,7 @@ export function GlassLayer({
     // scrolls under the glass is read as the page behind still glass is, and one that scrolls
     // elsewhere on the page is nothing to the glass: it draws nothing.
     const onScroll = (e: Event) => {
+      if (!view.visible) return
       const box = e.target instanceof Element ? e.target : null
       if (!box) page.scrolled = true
       else if (box.contains(host)) page.stale = true

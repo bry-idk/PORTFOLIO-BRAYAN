@@ -24,10 +24,30 @@ export default defineConfig({
     chunkSizeWarningLimit: 900,
     rollupOptions: {
       output: {
-        manualChunks: {
-          'three-core': ['three'],
-          r3f: ['@react-three/fiber', '@react-three/drei'],
-          motion: ['framer-motion', 'gsap', 'lenis'],
+        manualChunks(id) {
+          if (id.includes('/src/components/liquid-glass/') || id.includes('\\src\\components\\liquid-glass\\')) {
+            return 'liquid-glass'
+          }
+          if (!id.includes('node_modules')) return undefined
+          if (id.includes('/three/') || id.includes('\\three\\')) {
+            return 'three-core'
+          }
+          if (id.includes('@react-three/fiber')) {
+            return 'r3f'
+          }
+          if (id.includes('lucide-react')) {
+            return 'icons'
+          }
+          if (
+            id.includes('framer-motion') ||
+            id.includes('/gsap/') ||
+            id.includes('\\gsap\\') ||
+            id.includes('/lenis/') ||
+            id.includes('\\lenis\\')
+          ) {
+            return 'motion'
+          }
+          return undefined
         },
       },
     },

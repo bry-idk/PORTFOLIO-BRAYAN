@@ -40,13 +40,15 @@ export interface MediaAsset {
   caption: LocalizedText
   pdfPageRef?: string
   group: 'pdf-primary' | 'pdf-grid' | 'folder-extra'
-  aspect?: 'landscape' | 'portrait' | 'square' | 'wide'
+  aspect?: 'landscape' | 'portrait' | 'square' | 'wide' | 'panoramic'
 }
 
 export interface VideoAsset {
   id: string
   src: string
   poster?: string
+  aspect?: 'landscape' | 'portrait' | 'ultrawide'
+  aspectRatio?: string
   title: LocalizedText
   caption: LocalizedText
   durationLabel: string
@@ -60,10 +62,18 @@ export interface HighlightBlock {
 export interface ProjectChapterBlock {
   id: string
   title: LocalizedText
+  layout?:
+    | 'default'
+    | 'collage'
+    | 'imageFocus'
+    | 'featurePair'
+    | 'textFocus'
+    | 'videoFocus'
   body?: LocalizedText[]
   highlights?: HighlightBlock[]
   mediaIds?: string[]
   videoId?: string
+  videoIds?: string[]
 }
 
 export interface ProjectTheme {
@@ -74,6 +84,10 @@ export interface ProjectTheme {
   shaderPaletteA: [number, number, number]
   shaderPaletteB: [number, number, number]
   shaderPaletteC: [number, number, number]
+  backdropTintRgb: [number, number, number]
+  atmosphereIntensity: number
+  particleMood: 1 | 2 | 3 | 4 | 5 | 6 | 7
+  stageFlank: -1 | 1
   labMode:
     | 'palenque'
     | 'kane'
@@ -105,6 +119,8 @@ export interface ProjectData {
     secondary?: string
   }
   characterCutouts?: string[]
+  galleryFirst?: boolean
+  primaryVideoAfterChapters?: boolean
   overviewParagraphs: LocalizedText[]
   closingQuote?: LocalizedText
   chapters: ProjectChapterBlock[]
@@ -134,6 +150,7 @@ export interface SkillGroup {
   id: string
   category: LocalizedText
   items: string[]
+  secondaryItems?: string[]
 }
 
 export interface AwardEntry {
@@ -142,6 +159,7 @@ export interface AwardEntry {
   year: string
   project: string
   venue: string
+  country?: 'co' | 'us'
 }
 
 export interface ProfileData {

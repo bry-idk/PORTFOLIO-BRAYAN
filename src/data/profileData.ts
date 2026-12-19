@@ -7,6 +7,9 @@ import { ProfileData } from '../types/portfolio'
 export const BEHANCE_EXACT_URL =
   'https://www.behance.net/gallery/254153935/PORTFOLIO-DIGITAL-INTERACTION-2026'
 
+export const LINKEDIN_EXACT_URL =
+  'https://www.linkedin.com/in/brayan-mar%C3%ADn-ampudia-1857a2423/'
+
 export const PROFILE_DATA: ProfileData = {
   fullName: 'Brayan Marín Ampudia',
   brandTitle: 'DIGITAL INTERACTION',
@@ -30,8 +33,7 @@ export const PROFILE_DATA: ProfileData = {
     instagramHandle: '@bry_vfx',
     instagramUrl: 'https://www.instagram.com/bry_vfx/',
     linkedinLabel: 'Brayan Marín A.',
-    linkedinUrl:
-      'https://www.linkedin.com/search/results/all/?keywords=Brayan%20Mar%C3%ADn%20A.',
+    linkedinUrl: LINKEDIN_EXACT_URL,
     behanceLabel: 'Brayan Marín A.',
     behanceUrl: BEHANCE_EXACT_URL,
   },
@@ -234,8 +236,18 @@ export const PROFILE_DATA: ProfileData = {
       id: 'code-scripting',
       category: { en: 'Code & Scripting', es: 'Código y Scripting' },
       items: [
-        'VS Code (C#, C++)',
-        'Python, Rust, Swift, Java',
+        'C#',
+        'C++',
+        'Python',
+        'Rust',
+        'Swift',
+        'Java',
+        'JavaScript',
+      ],
+      secondaryItems: [
+        'Verse',
+        'Three.js',
+        'VS Code',
         'TouchDesigner',
         'Blueprint',
         'Arduino IDE',
@@ -248,7 +260,9 @@ export const PROFILE_DATA: ProfileData = {
         'Antigravity IDE / CLI',
         'Openclaw / Nemoclaw',
         'Nano Banana, Omni, Midjourney',
-        'Claude Code, Codex, Hermes',
+        'Claude Code',
+        'Codex',
+        'Hermes',
         'Ollama',
       ],
     },
@@ -263,6 +277,7 @@ export const PROFILE_DATA: ProfileData = {
       year: '2026',
       project: 'LITHIUM',
       venue: 'NextGen Software Awards - New Jersey - EE.UU.',
+      country: 'us',
     },
     {
       id: 'symbiosis-2026',
@@ -273,6 +288,7 @@ export const PROFILE_DATA: ProfileData = {
       year: '2026',
       project: 'Symbiosis',
       venue: 'LUMYNEX Festival Medellín',
+      country: 'co',
     },
     {
       id: 'palenque-2026',
@@ -283,6 +299,18 @@ export const PROFILE_DATA: ProfileData = {
       year: '2026',
       project: 'Crónicas de Palenque',
       venue: 'Digital Interaction Final Showcase - Casa de la Cultura de Envigado',
+      country: 'co',
+    },
+    {
+      id: 'kane-lumynex-2026',
+      title: {
+        en: 'Most Innovative Project Award | 2026',
+        es: 'Premio al Proyecto Más Innovador | 2026',
+      },
+      year: '2026',
+      project: 'Kane no Hibiki',
+      venue: 'LUMYNEX Festival - Brooklyn, NY',
+      country: 'us',
     },
     {
       id: 'sogno2-2025',
@@ -294,6 +322,7 @@ export const PROFILE_DATA: ProfileData = {
       project: 'Sogno 2',
       venue:
         'Audiovisual and Immersive Experiences Festival - Bellas Artes University',
+      country: 'co',
     },
     {
       id: 'sogno-2025',
@@ -304,6 +333,7 @@ export const PROFILE_DATA: ProfileData = {
       year: '2025',
       project: 'Sogno',
       venue: 'Digital Interaction Final Showcase - Casa de la Cultura de Envigado',
+      country: 'co',
     },
   ],
 }

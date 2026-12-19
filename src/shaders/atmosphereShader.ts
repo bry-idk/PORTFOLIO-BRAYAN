@@ -27,6 +27,9 @@ export const ATMOSPHERE_FRAGMENT_SHADER = /* glsl */ `
   uniform vec3 uColorA;
   uniform vec3 uColorB;
   uniform vec3 uColorC;
+  uniform vec3 uBaseTint;
+  uniform float uSceneIntensity;
+  uniform float uTransitionPulse;
   uniform sampler2D uFluidTex;
   uniform float uHasFluid;
 
@@ -35,11 +38,11 @@ export const ATMOSPHERE_FRAGMENT_SHADER = /* glsl */ `
     return result;
   }
 
-  // 2D Gradient Perlin-style hash & noise (silky organic liquid ribbons from Portfolio AR)
+  // 2D Gradient Perlin-style hash & noise (fast polynomial hash without transcendental sin)
   vec2 gradHash(vec2 p) {
-    vec2 q = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
-    vec2 result = -1.0 + 2.0 * fract(sin(q) * 43758.5453123);
-    return result;
+    vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+    p3 += dot(p3, p3.yzx + 33.33);
+    return -1.0 + 2.0 * fract((p3.xx + p3.yz) * p3.zy);
   }
 
   float gradNoise(vec2 p) {
@@ -54,14 +57,11 @@ export const ATMOSPHERE_FRAGMENT_SHADER = /* glsl */ `
     return result;
   }
 
-  float fbm(vec2 p) {
+  float fbm2(vec2 p) {
     float v = 0.0;
     float a = 0.5;
     mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
-    for (int i = 0; i < 4; i++) {
-      if (i == 3 && uLowPower > 0.5) {
-        break;
-      }
+    for (int i = 0; i < 2; i++) {
       v += a * gradNoise(p);
       p = rot * p * 2.03;
       a *= 0.5;
@@ -69,18 +69,42 @@ export const ATMOSPHERE_FRAGMENT_SHADER = /* glsl */ `
     return v;
   }
 
-  // Triple-stage recursive domain warping (ferrofluid / liquid marble filaments)
-  float fluidField(vec2 p, float t) {
+  float fbm3(vec2 p) {
+    float v = 0.0;
+    float a = 0.5;
+    mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
+    for (int i = 0; i < 3; i++) {
+      v += a * gradNoise(p);
+      p = rot * p * 2.03;
+      a *= 0.5;
+    }
+    return v;
+  }
+
+  vec2 fbm34(vec2 p) {
+    float v = 0.0;
+    float a = 0.5;
+    mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
+    for (int i = 0; i < 3; i++) {
+      v += a * gradNoise(p);
+      p = rot * p * 2.03;
+      a *= 0.5;
+    }
+    float v4 = (uLowPower > 0.5 || uHeroFocus < 0.35) ? v : v + a * gradNoise(p);
+    return vec2(v, v4);
+  }
+
+  // Shared domain warp computed once per pixel (ferrofluid / liquid marble filaments)
+  vec2 computeFluidWarp(vec2 p, float t) {
     vec2 q = vec2(
-      fbm(p + vec2(0.0, t * 0.16)),
-      fbm(p + vec2(4.2, -t * 0.12))
+      fbm3(p + vec2(0.0, t * 0.16)),
+      fbm3(p + vec2(4.2, -t * 0.12))
     );
     vec2 r = vec2(
-      fbm(p + 3.2 * q + vec2(1.7, 9.2) + 0.14 * t),
-      fbm(p + 3.2 * q + vec2(8.3, 2.8) - 0.11 * t)
+      fbm3(p + 3.2 * q + vec2(1.7, 9.2) + 0.14 * t),
+      fbm3(p + 3.2 * q + vec2(8.3, 2.8) - 0.11 * t)
     );
-    float result = fbm(p + 2.6 * r);
-    return result;
+    return p + 2.6 * r;
   }
 
   vec3 acesFilm(vec3 x) {
@@ -101,21 +125,27 @@ export const ATMOSPHERE_FRAGMENT_SHADER = /* glsl */ `
 
     float t = uTime * mix(1.0, 0.15, clamp(uReducedMotion, 0.0, 1.0));
 
-    // Sample live ping-pong FBO fluid velocity & trailing energy wake
-    vec2 stepUv = vec2(0.0042, 0.0042);
-    vec4 fluidC = texture2D(uFluidTex, uv);
-    vec4 fluidL = texture2D(uFluidTex, clamp(uv - vec2(stepUv.x, 0.0), 0.0, 1.0));
-    vec4 fluidR = texture2D(uFluidTex, clamp(uv + vec2(stepUv.x, 0.0), 0.0, 1.0));
-    vec4 fluidB = texture2D(uFluidTex, clamp(uv - vec2(0.0, stepUv.y), 0.0, 1.0));
-    vec4 fluidT = texture2D(uFluidTex, clamp(uv + vec2(0.0, stepUv.y), 0.0, 1.0));
+    // Sample live ping-pong FBO fluid velocity & trailing energy wake (skip 5 taps when disabled)
+    vec2 fluidVel = vec2(0.0);
+    float fluidEnergy = 0.0;
+    float fluidRipple = 0.0;
+    vec2 fluidGrad = vec2(0.0);
+    if (uHasFluid > 0.5) {
+      vec2 stepUv = vec2(0.0042, 0.0042);
+      vec4 fluidC = texture2D(uFluidTex, uv);
+      vec4 fluidL = texture2D(uFluidTex, clamp(uv - vec2(stepUv.x, 0.0), 0.0, 1.0));
+      vec4 fluidR = texture2D(uFluidTex, clamp(uv + vec2(stepUv.x, 0.0), 0.0, 1.0));
+      vec4 fluidB = texture2D(uFluidTex, clamp(uv - vec2(0.0, stepUv.y), 0.0, 1.0));
+      vec4 fluidT = texture2D(uFluidTex, clamp(uv + vec2(0.0, stepUv.y), 0.0, 1.0));
 
-    vec2 fluidVel = (fluidC.rg * 2.0 - 1.0) * uHasFluid;
-    float fluidEnergy = fluidC.b * uHasFluid;
-    float fluidRipple = fluidC.a * uHasFluid;
-    vec2 fluidGrad = vec2(
-      (fluidR.b - fluidL.b) + (fluidR.a - fluidL.a) * 1.45,
-      (fluidT.b - fluidB.b) + (fluidT.a - fluidB.a) * 1.45
-    ) * 0.5 * uHasFluid;
+      fluidVel = (fluidC.rg * 2.0 - 1.0);
+      fluidEnergy = fluidC.b;
+      fluidRipple = fluidC.a;
+      fluidGrad = vec2(
+        (fluidR.b - fluidL.b) + (fluidR.a - fluidL.a) * 1.45,
+        (fluidT.b - fluidB.b) + (fluidT.a - fluidB.a) * 1.45
+      ) * 0.5;
+    }
 
     // Exact tactile mouse distortion + lingering FBO wake & subtle scroll drift
     vec2 toPtr = p - ptr;
@@ -130,27 +160,38 @@ export const ATMOSPHERE_FRAGMENT_SHADER = /* glsl */ `
       fluidVel * 0.22 +
       fluidGrad * 0.28;
 
-    // Prismatic RGB chromatic refraction + finite-difference height gradient for specular wave lighting
+    // Prismatic RGB chromatic refraction + finite-difference height gradient using shared domain warp
     float chroma = 0.012 + influence * 0.14 + fluidEnergy * 0.036;
-    float fR = fluidField(warpedUv + vec2(chroma, 0.0), t);
-    float fG = fluidField(warpedUv, t);
-    float fB = fluidField(warpedUv - vec2(chroma, 0.0), t);
-    float fTop = fluidField(warpedUv + vec2(0.0, 0.018), t);
+    vec2 advectedUv = computeFluidWarp(warpedUv, t);
+    vec2 gSample = fbm34(advectedUv);
+    float fG3 = gSample.x;
+    float fG = gSample.y;
+    float oct4 = fG - fG3;
+    float chromaStep = chroma * 1.35;
+    float fR3 = fbm3(advectedUv + vec2(chromaStep, 0.0));
+    float fB3 = 2.0 * fG3 - fR3;
+    float fTop3 = fbm2(advectedUv + vec2(0.0, 0.024));
+    float fR = fR3 + oct4;
+    float fB = fB3 + oct4;
 
-    // Analytical liquid-surface normal from domain-warped fluid field + FBO ripple slope
-    vec2 fieldGrad = vec2((fR - fB) / max(chroma * 2.0, 0.01), (fTop - fG) / 0.018);
+    // Analytical liquid-surface normal from matched 3-octave samples + FBO ripple slope
+    vec2 fieldGrad = vec2((fR3 - fB3) / max(chromaStep * 2.0, 0.01), (fTop3 - fG3) / 0.024);
     vec3 fluidNormal = normalize(vec3(
       -(fieldGrad.x * 0.42 + fluidGrad.x * 2.2),
       -(fieldGrad.y * 0.42 + fluidGrad.y * 2.2),
       1.0
     ));
 
-    // Luminance-normalized deep jewel base so bright project themes stay glassy & translucent, never opaque
-    vec3 rawDeepTint = mix(uColorB * 0.34, uColorC * 0.42, 0.48);
-    float deepLuma = dot(rawDeepTint, vec3(0.299, 0.587, 0.114));
-    vec3 colDeepFluid = rawDeepTint * min(1.0, 0.14 / max(deepLuma, 0.001));
+    float heroAmt = clamp(uHeroFocus, 0.0, 1.0);
+    float intensityScale = clamp(uSceneIntensity, 0.35, 1.12);
 
-    vec3 colObsidian = vec3(0.014, 0.017, 0.026);
+    // Luminance-normalized deep jewel base so project transitions look vivid & glassy while keeping readable contrast
+    vec3 rawDeepTint = mix(uColorB * 0.38, uColorC * 0.48, 0.48);
+    float deepLuma = dot(rawDeepTint, vec3(0.299, 0.587, 0.114));
+    float deepCap = mix(0.14, 0.26, smoothstep(0.6, 0.9, intensityScale));
+    vec3 colDeepFluid = rawDeepTint * min(1.0, deepCap / max(deepLuma, 0.001));
+
+    vec3 colObsidian = vec3(0.014, 0.017, 0.026) + uBaseTint * 0.72;
     vec3 colNeon = uColorA;
     vec3 colAccent = mix(uColorA, uColorB, 0.5);
     vec3 colSilver = mix(vec3(0.86, 0.96, 0.93), vec3(0.97, 0.98, 1.0), 0.30);
@@ -159,13 +200,9 @@ export const ATMOSPHERE_FRAGMENT_SHADER = /* glsl */ `
     float nG = smoothstep(-0.22, 0.78, fG);
     float nB = smoothstep(-0.18, 0.88, fB);
 
-    float heroAmt = clamp(uHeroFocus, 0.0, 1.0);
-    // Keep hero luminous and chapter backdrops crystal-clear translucent obsidian
-    float intensityScale = mix(0.54, 1.0, heroAmt);
-
-    // Deep translucent abyssal base (75%+ stays crystal-clear obsidian instead of opaque haze)
+    // Deep tinted obsidian base + flowing fluid jewel body
     vec3 color = colObsidian;
-    color = mix(color, colDeepFluid, smoothstep(0.32, 0.96, nB) * (0.36 * intensityScale));
+    color = mix(color, colDeepFluid, smoothstep(0.28, 0.95, nB) * (0.46 * intensityScale));
 
     // Crisp translucent liquid-glass filaments & sharp specular ridges
     float ridgeR = pow(max(clamp(1.0 - abs(fR * 2.4), 0.0, 1.0), 0.0001), 5.6);
@@ -227,6 +264,9 @@ export const ATMOSPHERE_FRAGMENT_SHADER = /* glsl */ `
     // Cursor luminous illumination aura
     float touchGlow = exp(-dist * 3.8) * (0.18 + velNorm * 0.18);
     color += mix(colNeon, colSilver, 0.25) * touchGlow * intensityScale;
+
+    // Smooth chromatic transition sheen when scrolling into a new project
+    color += mix(colNeon, uColorB, 0.42) * (0.045 + ridgeG * 0.16) * clamp(uTransitionPulse, 0.0, 1.0);
 
     // Cinema depth vignette
     float vig = smoothstep(1.32, 0.22, length((uv - 0.5) * vec2(1.12, 1.0)));
@@ -643,7 +683,7 @@ export const HALO_RING_FRAGMENT_SHADER = /* glsl */ `
 // 5. 3-TIER CINEMATIC GPU PARTICLE SYSTEM
 // ============================================================================
 
-// Tier 1: Curl-Noise Micro-Motes & Starlight Sparks + Tangential Cursor Vortex
+// Tier 1: Curl-Noise Micro-Motes & Per-Project Thematic Physics + Tangential Cursor Vortex
 export const PARTICLES_VERTEX_SHADER = /* glsl */ `
   uniform float uTime;
   uniform vec2 uMouse;
@@ -651,6 +691,7 @@ export const PARTICLES_VERTEX_SHADER = /* glsl */ `
   uniform float uScroll;
   uniform float uPixelRatio;
   uniform float uOpacity;
+  uniform float uParticleMood;
 
   attribute float aScale;
   attribute float aPhase;
@@ -660,6 +701,8 @@ export const PARTICLES_VERTEX_SHADER = /* glsl */ `
   varying float vColorMix;
   varying float vDof;
   varying float vSparkle;
+  varying float vMood;
+  varying float vSpin;
 
   // Divergence-free 3D trigonometric curl flow field
   vec3 curlFlow(vec3 p, float t) {
@@ -678,7 +721,46 @@ export const PARTICLES_VERTEX_SHADER = /* glsl */ `
     vec3 flow = curlFlow(p * 0.55 + vec3(aPhase * 0.15), uTime * 0.55);
     p += flow * (0.34 + aRandom.z * 0.22);
     p.y += sin(t * 0.65) * 0.14 - uScroll * (0.42 + aRandom.y * 0.45);
-    // Wrap Y softly so starfield never empties on deep scroll
+
+    // Mood-specific kinetic fields (1=Palenque fireflies, 2=Kane petals, 3=SOGNO LiDAR, 4=Notas waves, 5=TADC2 confetti, 6=Reminiscencia CRT jitter, 7=Vestigio spiral embers)
+    float m = floor(uParticleMood + 0.5);
+    if (m > 0.5 && m < 1.5) {
+      // Palenque: upward rising warm firefly spores
+      p.y += uTime * (0.28 + aRandom.y * 0.22);
+      p.x += sin(uTime * 1.1 + aPhase * 2.0) * 0.24;
+    } else if (m >= 1.5 && m < 2.5) {
+      // Kane no Hibiki: falling diagonal sakura petals
+      p.y -= uTime * (0.34 + aRandom.y * 0.28);
+      p.x += uTime * 0.18 + sin(uTime * 1.35 + aPhase) * 0.32;
+    } else if (m >= 2.5 && m < 3.5) {
+      // SOGNO: radial expanding LiDAR depth pulse
+      float rad = length(p.xy) + 0.001;
+      float ringPulse = sin(rad * 2.4 - uTime * 2.2) * 0.22;
+      p.xy += (p.xy / rad) * ringPulse;
+    } else if (m >= 3.5 && m < 4.5) {
+      // Notas y Colores: sinusoidal harmonic wave cadence
+      p.y += sin(p.x * 1.35 + uTime * 2.4 + aPhase * 0.5) * 0.42;
+      p.x += cos(uTime * 0.8 + aPhase) * 0.16;
+    } else if (m >= 4.5 && m < 5.5) {
+      // TADC 2: tumbling playful confetti fall
+      p.y -= uTime * (0.26 + aRandom.x * 0.24);
+      p.x += sin(uTime * 1.9 + aPhase * 1.7) * 0.28;
+    } else if (m >= 5.5 && m < 6.5) {
+      // Reminiscencia: quantized horizontal CRT scanline signal jitter
+      float slice = floor(p.y * 6.0 + floor(uTime * 5.0));
+      float glitch = step(0.76, fract(sin(slice * 91.7) * 43758.5));
+      p.x += glitch * (aRandom.x - 0.5) * 1.45;
+    } else if (m >= 6.5) {
+      // Vestigio: ascending golden helical vortex
+      float ang = uTime * (0.38 + aRandom.y * 0.28) + aPhase * 0.5;
+      float ca = cos(ang);
+      float sa = sin(ang);
+      p.xz = vec2(p.x * ca - p.z * sa, p.x * sa + p.z * ca);
+      p.y += uTime * (0.32 + aRandom.x * 0.24);
+    }
+
+    // Wrap X & Y softly so particle volume never empties on deep scroll or long motion
+    p.x = mod(p.x + 7.25, 14.5) - 7.25;
     p.y = mod(p.y + 5.5, 11.0) - 5.5;
 
     // Tangential cursor vortex swirl + soft radial cushion
@@ -706,13 +788,16 @@ export const PARTICLES_VERTEX_SHADER = /* glsl */ `
     float twinkle = 0.48 + 0.52 * sin(uTime * (1.8 + aRandom.y * 2.4) + aPhase * 3.1);
     vSparkle = aRandom.z * twinkle;
     vColorMix = aRandom.x;
+    vMood = m;
+    vSpin = uTime * (1.4 + aRandom.x * 1.8) + aPhase;
 
-    float pointSize = aScale * (1.0 + dof * 0.65) * uPixelRatio * (15.5 / camDist);
-    gl_PointSize = clamp(pointSize, 1.2, 34.0 * uPixelRatio);
+    float moodScale = (m >= 1.5 && m < 2.5) || (m >= 4.5 && m < 5.5) ? 1.32 : 1.08;
+    float pointSize = aScale * moodScale * (1.0 + dof * 0.65) * uPixelRatio * (18.0 / camDist);
+    gl_PointSize = clamp(pointSize, 1.4, 38.0 * uPixelRatio);
 
     float depthFade = smoothstep(11.5, 2.2, camDist) * smoothstep(0.6, 1.8, camDist);
     float dofAlpha = mix(1.0, 0.52, dof);
-    vAlpha = depthFade * dofAlpha * (0.24 + 0.62 * twinkle) * uOpacity;
+    vAlpha = depthFade * dofAlpha * min(0.31 + 0.70 * twinkle, 1.0) * uOpacity;
 
     gl_Position = projectionMatrix * mvPos;
   }
@@ -729,6 +814,8 @@ export const PARTICLES_FRAGMENT_SHADER = /* glsl */ `
   varying float vColorMix;
   varying float vDof;
   varying float vSparkle;
+  varying float vMood;
+  varying float vSpin;
 
   void main() {
     vec2 uv = gl_PointCoord - vec2(0.5);
@@ -739,17 +826,49 @@ export const PARTICLES_FRAGMENT_SHADER = /* glsl */ `
     float disc = smoothstep(0.5, coreSoftness, d);
     float hotCore = exp(-d * mix(9.5, 4.8, vDof));
 
-    // Crisp 4-point starlight diffraction cross on brightest in-focus sparks
+    // Crisp 4-point starlight diffraction cross on brightest sparks
     float starAxisH = exp(-abs(uv.y) * 24.0) * exp(-abs(uv.x) * 6.5);
     float starAxisV = exp(-abs(uv.x) * 24.0) * exp(-abs(uv.y) * 6.5);
     float starCross = (starAxisH + starAxisV) * smoothstep(0.55, 0.95, vSparkle) * (1.0 - vDof * 0.85) * 0.65;
 
-    // Chromatic shimmer across active theme palette + starlight white core
+    float mask = clamp(disc * 0.68 + hotCore * 0.55 + starCross, 0.0, 1.0) * smoothstep(0.5, 0.44, d);
+
+    // Mood-specific silhouettes (petals, LiDAR rings, musical notes/halos, geometric confetti, CRT pixel dashes)
+    if (vMood >= 1.5 && vMood < 2.5) {
+      // Sakura petal silhouette
+      float c = cos(vSpin);
+      float s = sin(vSpin);
+      vec2 p = mat2(c, -s, s, c) * uv;
+      p.y *= 1.18;
+      p.x *= 1.48 + p.y * 0.55;
+      float pd = length(p);
+      mask = smoothstep(0.42, 0.16, pd) * 0.95;
+    } else if (vMood >= 2.5 && vMood < 3.5) {
+      // SOGNO LiDAR ring reticle + center dot
+      float ring = exp(-abs(d - 0.34) * 18.0) * 0.72;
+      mask = clamp(hotCore * 0.8 + ring, 0.0, 1.0) * smoothstep(0.5, 0.44, d);
+    } else if (vMood >= 3.5 && vMood < 4.5) {
+      // Notas harmonic soft pulse ring
+      float halo = exp(-abs(d - 0.28) * 14.0) * 0.65;
+      mask = clamp(disc * 0.55 + hotCore * 0.7 + halo, 0.0, 1.0) * smoothstep(0.5, 0.44, d);
+    } else if (vMood >= 4.5 && vMood < 5.5) {
+      // TADC2 rotated diamond confetti
+      float c = cos(vSpin);
+      float s = sin(vSpin);
+      vec2 p = abs(mat2(c, -s, s, c) * uv);
+      float diamond = p.x * 1.15 + p.y * 0.85;
+      mask = smoothstep(0.42, 0.22, diamond);
+    } else if (vMood >= 5.5 && vMood < 6.5) {
+      // Reminiscencia horizontal CRT scanline spark
+      float dash = smoothstep(0.46, 0.15, abs(uv.x)) * smoothstep(0.22, 0.04, abs(uv.y));
+      mask = clamp(dash + hotCore * 0.35, 0.0, 1.0);
+    }
+
+    // Chromatic shimmer across active theme palette + luminous white core
     vec3 themeCol = mix(uColorA, uColorB, clamp(vColorMix + uv.x * 0.35, 0.0, 1.0));
     themeCol = mix(themeCol, uColorC, 0.22 * (1.0 - vSparkle));
-    vec3 finalCol = mix(themeCol, vec3(0.97, 0.99, 1.0), clamp(hotCore * 0.62 + starCross * 0.5, 0.0, 0.85));
+    vec3 finalCol = mix(themeCol, vec3(0.97, 0.99, 1.0), clamp(hotCore * 0.58 + starCross * 0.45, 0.0, 0.85));
 
-    float mask = clamp(disc * 0.68 + hotCore * 0.55 + starCross, 0.0, 1.0) * smoothstep(0.5, 0.44, d);
     gl_FragColor = vec4(finalCol, mask * vAlpha);
   }
 `

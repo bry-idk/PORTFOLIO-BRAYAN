@@ -3,9 +3,15 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
+  /* Cinematic motion defaults: expo-out easing + slightly longer, weightier transitions */
+  --default-transition-duration: 340ms;
+  --default-transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+
   --font-display: "Syne", sans-serif;
-  --font-sans: "Space Grotesk", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-year: "Unbounded", "Syne", sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", monospace;
+  --font-hand: "Caveat", cursive;
 
   --color-obsidian: #05060a;
   --color-void: #05060a;
@@ -97,6 +103,7 @@
   --surface-glass-strong: rgba(7, 9, 15, 0.9);
   --hairline: rgba(255, 255, 255, 0.09);
   --hairline-strong: rgba(255, 255, 255, 0.16);
+  --portfolio-panel-shadow: 0 16px 36px -20px rgba(0, 0, 0, 0.54);
   --accent-neon: #2eff7b;
   --accent-violet: #8b3dff;
   --active-accent: #2eff7b;
@@ -111,9 +118,9 @@ html {
 }
 
 body {
-  overflow-x: hidden;
+  overflow-x: clip;
   background-color: var(--bg-obsidian);
-  font-family: 'Space Grotesk', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }
@@ -153,6 +160,11 @@ body {
   border: 1px solid var(--hairline-strong);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
+}
+
+/* One static, soft shadow token shared by portfolio cards and panels. */
+.portfolio-panel-shadow {
+  box-shadow: var(--portfolio-panel-shadow);
 }
 
 /* Architectural 1px horizontal divider */
@@ -233,8 +245,8 @@ body {
   );
 }
 
-/* Hide custom cursor on touch/coarse pointer devices */
-@media (pointer: coarse) {
+/* Hide custom cursor on touch/coarse pointer devices and narrow mobile viewports */
+@media (pointer: coarse), (max-width: 767px) {
   .custom-cursor-layer {
     display: none !important;
   }
@@ -381,6 +393,135 @@ body {
   animation: heroFluidFlow 10s ease-in-out infinite;
 }
 
+/* Reminiscencia borrows the reference title's floating letters and VHS chroma. */
+@keyframes reminiscenciaLetterFloat {
+  0%,
+  100% { transform: translate3d(0, 0, 0) rotateX(0deg) rotateY(0deg); }
+  50% { transform: translate3d(0, -0.055em, 0.02em) rotateX(3deg) rotateY(-2deg); }
+}
+
+@keyframes reminiscenciaChromaLeft {
+  0%, 88%, 100% { opacity: 0; transform: translate3d(0, 0, 0); clip-path: inset(0 0 0 0); }
+  89% { opacity: 0.7; transform: translate3d(-0.075em, 0, 0.02em) skewX(-12deg); clip-path: inset(14% 0 58% 0); }
+  90% { opacity: 0.45; transform: translate3d(0.04em, 0, 0) skewX(8deg); clip-path: inset(61% 0 18% 0); }
+  91% { opacity: 0.65; transform: translate3d(-0.035em, 0, 0) skewX(-5deg); clip-path: inset(38% 0 41% 0); }
+  92% { opacity: 0; transform: translate3d(0, 0, 0); clip-path: inset(0 0 0 0); }
+}
+
+@keyframes reminiscenciaChromaRight {
+  0%, 88%, 100% { opacity: 0; transform: translate3d(0, 0, 0); clip-path: inset(0 0 0 0); }
+  89% { opacity: 0.7; transform: translate3d(0.075em, 0, 0.02em) skewX(12deg); clip-path: inset(58% 0 14% 0); }
+  90% { opacity: 0.45; transform: translate3d(-0.04em, 0, 0) skewX(-8deg); clip-path: inset(18% 0 61% 0); }
+  91% { opacity: 0.65; transform: translate3d(0.035em, 0, 0) skewX(5deg); clip-path: inset(41% 0 38% 0); }
+  92% { opacity: 0; transform: translate3d(0, 0, 0); clip-path: inset(0 0 0 0); }
+}
+
+.reminiscencia-title-reactive {
+  display: inline-flex;
+  position: relative;
+  perspective: 900px;
+  transform: perspective(900px) rotateX(var(--rem-title-rx, 0deg))
+    rotateY(var(--rem-title-ry, 0deg));
+  transform-origin: center;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  color: #f7f4ff;
+  text-shadow: 0 0 0.08em rgba(255, 255, 255, 0.72),
+    0 0 0.32em color-mix(in srgb, var(--proj-accent, #a78bfa) 76%, transparent),
+    0 0.08em 0.34em rgba(0, 0, 0, 0.7);
+  will-change: transform;
+}
+
+.reminiscencia-title-letter {
+  display: inline-block;
+  position: relative;
+  transform-style: preserve-3d;
+  animation: reminiscenciaLetterFloat 3.8s ease-in-out infinite;
+  animation-delay: calc(var(--letter-index, 0) * -145ms);
+  will-change: transform;
+}
+
+.reminiscencia-title-letter::before,
+.reminiscencia-title-letter::after {
+  content: attr(data-char);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  -webkit-text-fill-color: currentColor;
+}
+
+.reminiscencia-title-letter::before {
+  color: #ff3dca;
+  animation: reminiscenciaChromaLeft 6.4s steps(1, end) infinite;
+  animation-delay: calc(var(--letter-index, 0) * -113ms);
+}
+
+.reminiscencia-title-letter::after {
+  color: #55eaff;
+  animation: reminiscenciaChromaRight 6.4s steps(1, end) infinite;
+  animation-delay: calc(var(--letter-index, 0) * -113ms);
+}
+
+/* Monumental FEATURED PROJECTS section opener */
+.featured-title-kicker {
+  background-image: linear-gradient(
+    112deg,
+    #a1a1aa 0%,
+    #ffffff 36%,
+    #c6ffe0 50%,
+    #ffffff 64%,
+    #a1a1aa 100%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: heroSpecularSweep 10s ease-in-out infinite;
+  filter: drop-shadow(0 4px 18px rgba(0, 0, 0, 0.65));
+}
+
+.featured-title-fluid {
+  background-image: linear-gradient(
+    96deg,
+    #2eff7b 0%,
+    #b8ffdc 22%,
+    #ffffff 42%,
+    #38bdf8 60%,
+    #a855f7 80%,
+    #2eff7b 100%
+  );
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: heroFluidFlow 8.5s ease-in-out infinite;
+  filter: drop-shadow(0 0 34px rgba(46, 255, 123, 0.36))
+    drop-shadow(0 0 60px rgba(139, 61, 255, 0.24))
+    drop-shadow(0 12px 32px rgba(0, 0, 0, 0.72));
+}
+
+@keyframes featuredBeamSweep {
+  0% {
+    transform: translateX(-160%) scaleX(0.75);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(360%) scaleX(0.75);
+    opacity: 0;
+  }
+}
+
+.featured-beam-sweep {
+  animation: featuredBeamSweep 4.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -388,5 +529,50 @@ body {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .reminiscencia-title-reactive {
+    transform: none !important;
+  }
+}
+
+
+/* =========================================================
+   CINEMATIC POLISH: film grain, soft focus-pull, hover weight
+   ========================================================= */
+body::after {
+  content: "";
+  position: fixed;
+  inset: -32px;
+  z-index: 9990;
+  pointer-events: none;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='128' height='128'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='1' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  animation: cine-grain 0.75s steps(4) infinite;
+  will-change: transform;
+}
+
+@keyframes cine-grain {
+  0% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(-18px, 12px, 0); }
+  50% { transform: translate3d(14px, -18px, 0); }
+  75% { transform: translate3d(-14px, -10px, 0); }
+  100% { transform: translate3d(16px, 14px, 0); }
+}
+
+/* Slow cinematic push-in on project posters / media while visible */
+@keyframes cine-push {
+  from { transform: scale(1.0); }
+  to { transform: scale(1.045); }
+}
+
+::selection {
+  background: rgba(46, 255, 123, 0.28);
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::after {
+    animation: none;
   }
 }

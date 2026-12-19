@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { ArrowUp, ArrowUpRight, Check, Copy, Mail, MapPin } from 'lucide-react'
 import { BEHANCE_EXACT_URL, PROFILE_DATA } from '../data/profileData'
 import { Lang } from '../types/portfolio'
@@ -10,17 +10,32 @@ export interface ContactFooterProps {
   onJumpTo?: (selector: string) => void
 }
 
-export const ContactFooter: React.FC<ContactFooterProps> = ({
+export const ContactFooter: React.FC<ContactFooterProps> = React.memo(({
   lang,
   onJumpTo,
 }) => {
   const [copied, setCopied] = useState(false)
+  const copyTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current)
+      }
+    }
+  }, [])
 
   const copyEmail = async () => {
     try {
       await navigator.clipboard.writeText(PROFILE_DATA.contact.email)
       setCopied(true)
-      window.setTimeout(() => setCopied(false), 2200)
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current)
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        copyTimerRef.current = null
+        setCopied(false)
+      }, 2200)
     } catch {
       // Clipboard fallback ignored
     }
@@ -39,7 +54,7 @@ export const ContactFooter: React.FC<ContactFooterProps> = ({
   return (
     <footer
       id="connect"
-      className="relative z-10 scroll-mt-24 overflow-hidden bg-gradient-to-b from-transparent via-[#05060A]/55 to-[#05060A]/90 pt-24 pb-24 sm:pt-32 sm:pb-20"
+      className="relative z-10 scroll-mt-24 overflow-hidden bg-gradient-to-b from-transparent via-[#05060A]/55 to-[#05060A]/90 pt-20 pb-24 sm:pt-28 sm:pb-16"
     >
       <div
         aria-hidden="true"
@@ -89,13 +104,13 @@ export const ContactFooter: React.FC<ContactFooterProps> = ({
         </div>
 
         {/* Studio Contact Channels — Liquid Glass Panels */}
-        <div className="mt-10 grid gap-4 sm:mt-12 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-10 grid items-stretch gap-4 sm:mt-12 sm:grid-cols-2 lg:grid-cols-3">
           {/* Email Card with Copy Toast Feedback */}
           <LiquidGlassPanel
             accentHex="#8B3DFF"
             tint={0.44}
             blur={6}
-            className="rounded-2xl p-5"
+            className="h-full rounded-2xl p-5"
           >
             <div className="flex h-full items-center justify-between gap-3">
               <a
@@ -104,7 +119,7 @@ export const ContactFooter: React.FC<ContactFooterProps> = ({
                 className="flex min-w-0 items-center gap-3.5 text-zinc-100 transition hover:text-[#2EFF7B]"
               >
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#8B3DFF]/35 bg-[#8B3DFF]/15 text-[#c49bff]">
-                  <Mail className="h-4 w-4" />
+                  <Mail className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
                   <p className="font-mono text-[10px] tracking-[0.2em] text-zinc-400 uppercase">
@@ -128,11 +143,11 @@ export const ContactFooter: React.FC<ContactFooterProps> = ({
               >
                 {copied ? (
                   <>
-                    <Check className="h-3.5 w-3.5" />
+                    <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{lang === 'en' ? 'Copied' : 'Copiado'}</span>
                   </>
                 ) : (
-                  <Copy className="h-3.5 w-3.5" />
+                  <Copy className="h-4 w-4 shrink-0" aria-hidden="true" />
                 )}
               </button>
             </div>
@@ -143,14 +158,14 @@ export const ContactFooter: React.FC<ContactFooterProps> = ({
             accentHex="#2EFF7B"
             tint={0.4}
             blur={6}
-            className="rounded-2xl hover:-translate-y-0.5"
+            className="h-full rounded-2xl hover:-translate-y-0.5"
           >
             <a
               href={BEHANCE_EXACT_URL}
               target="_blank"
               rel="noopener noreferrer"
               data-cursor="OPEN"
-              className="flex h-full w-full items-center justify-between gap-3 p-5"
+              className="group flex h-full w-full items-center justify-between gap-3 p-5"
             >
               <div className="flex min-w-0 items-center gap-3.5">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#2EFF7B] font-mono text-xs font-extrabold text-[#05060A]">
@@ -165,7 +180,7 @@ export const ContactFooter: React.FC<ContactFooterProps> = ({
                   </p>
                 </div>
               </div>
-              <ArrowUpRight className="h-4 w-4 shrink-0 text-[#2EFF7B] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              <ArrowUpRight className="h-[18px] w-[18px] shrink-0 text-[#2EFF7B] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
             </a>
           </LiquidGlassPanel>
 
@@ -174,25 +189,33 @@ export const ContactFooter: React.FC<ContactFooterProps> = ({
             accentHex="#8B3DFF"
             tint={0.44}
             blur={6}
-            className="rounded-2xl p-5 sm:col-span-2 lg:col-span-1"
+            className="h-full rounded-2xl p-5 sm:col-span-2 lg:col-span-1"
           >
             <div className="flex h-full flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <MapPin className="h-4 w-4 shrink-0 text-[#8B3DFF]" />
-                <span className="font-sans text-sm font-medium text-zinc-100">
-                  {PROFILE_DATA.contact.location}
+              <div className="flex min-w-0 items-center gap-3.5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#8B3DFF]/35 bg-[#8B3DFF]/15 text-[#c49bff]">
+                  <MapPin className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
                 </span>
+                <div className="min-w-0">
+                  <p className="font-mono text-[10px] tracking-[0.2em] text-zinc-400 uppercase">
+                    {lang === 'en' ? 'Base & Socials' : 'Ubicación y Redes'}
+                  </p>
+                  <p className="mt-0.5 truncate font-sans text-sm font-semibold text-zinc-100">
+                    {PROFILE_DATA.contact.location}
+                  </p>
+                </div>
               </div>
+
               <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-              <a
-                href={PROFILE_DATA.contact.instagramUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-cursor="OPEN"
-                className="rounded-xl border border-white/[0.12] bg-white/[0.04] px-3 py-1.5 text-zinc-200 transition hover:border-[#2EFF7B]/60 hover:text-white"
-              >
-                IG: {PROFILE_DATA.contact.instagramHandle}
-              </a>
+                <a
+                  href={PROFILE_DATA.contact.instagramUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-cursor="OPEN"
+                  className="rounded-xl border border-white/[0.12] bg-white/[0.04] px-3 py-1.5 text-zinc-200 transition hover:border-[#2EFF7B]/60 hover:text-white"
+                >
+                  IG: {PROFILE_DATA.contact.instagramHandle}
+                </a>
                 <a
                   href={PROFILE_DATA.contact.linkedinUrl}
                   target="_blank"
@@ -207,11 +230,35 @@ export const ContactFooter: React.FC<ContactFooterProps> = ({
           </LiquidGlassPanel>
         </div>
 
-        {/* Colophon Row — extra right & bottom clearance for Netlify badge */}
-        <div className="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-6 font-mono text-[10.5px] tracking-wider text-zinc-500 sm:pr-44">
-          <span>
-            © {PROFILE_DATA.year} {PROFILE_DATA.fullName} · Digital Interaction
-          </span>
+        {/* Colophon Row — extra right clearance for floating bottom-right control button */}
+        <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.08] pt-6 font-mono text-[10.5px] tracking-wider text-zinc-500 sm:pr-24">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span>
+              © {PROFILE_DATA.year} {PROFILE_DATA.fullName} · Digital Interaction
+            </span>
+            <nav
+              aria-label={lang === 'en' ? 'Footer navigation' : 'Navegación del pie'}
+              className="flex flex-wrap items-center gap-3 text-zinc-400"
+            >
+              {(
+                [
+                  { href: '#practice', en: 'Practice', es: 'Práctica' },
+                  { href: '#cv', en: 'Trajectory', es: 'Trayectoria' },
+                  { href: '#awards', en: 'Awards', es: 'Premios' },
+                  { href: '#works', en: 'Works', es: 'Obras' },
+                ] as const
+              ).map((link) => (
+                <button
+                  key={link.href}
+                  type="button"
+                  onClick={() => onJumpTo?.(link.href)}
+                  className="transition-colors hover:text-[#2EFF7B]"
+                >
+                  {link[lang]}
+                </button>
+              ))}
+            </nav>
+          </div>
           <span>
             {lang === 'en'
               ? 'Built with React · Three.js · Custom GLSL · GSAP · Lenis'
@@ -221,4 +268,4 @@ export const ContactFooter: React.FC<ContactFooterProps> = ({
       </div>
     </footer>
   )
-}
+})

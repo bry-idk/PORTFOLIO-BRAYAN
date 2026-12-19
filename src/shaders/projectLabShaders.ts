@@ -23,6 +23,8 @@ const LAB_SHADER_COMMON = /* glsl */ `
   uniform int uMode;
   uniform float uParamA;
   uniform vec4 uBeatLanes;
+  uniform float uSognoPulse;
+  uniform float uTadcPulse;
 
   float hash(vec2 p) {
     float result = fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -262,8 +264,35 @@ const MODE_MAIN_BODIES: Record<number, string> = {
 
     // Preserve deep original artwork shadows while adding directional lantern life
     vec3 relitBase = baseLin * (0.84 + lanternFalloff * (0.18 + lightData.x * 0.26) * (0.60 + sunIntensity * 0.45));
-    hdrCol = relitBase + bloomLin + volumetricShafts + opticalFlare + wetSpec + rimBounce + spores;
-    vigStrength = 0.28;
+    // ---- Cinematic volumetric fog: 3 parallax fbm banks, ground-hugging height falloff, Mie in-scatter toward the light ----
+    vec2 fogBase = uv * vec2(aspect, 1.0);
+    vec2 fogWarp = vec2(
+      fbm2(fogBase * 1.6 + vec2(uTime * 0.021, 3.1)),
+      fbm2(fogBase * 1.6 + vec2(9.4, -uTime * 0.017))
+    ) - 0.5;
+    float fogA = fbm2(fogBase * 1.9 + fogWarp * 0.85 + vec2(uTime * 0.018, -uTime * 0.005) + (m - 0.5) * 0.08);
+    float fogB = fbm2(fogBase * 3.5 + fogWarp * 1.30 + vec2(-uTime * 0.032, uTime * 0.009) + (m - 0.5) * 0.20 + 17.3);
+    float fogC = fbm2(fogBase * 6.2 + fogWarp * 1.70 + vec2(uTime * 0.050, uTime * 0.012) + (m - 0.5) * 0.34 + 41.7);
+    float fogNoise = fogA * 0.52 + fogB * 0.34 + fogC * 0.14;
+    float fogHeight = mix(0.30, 1.0, invSmoothstep(0.02, 0.66, uv.y));
+    float fogDensity = smoothstep(0.34, 0.84, fogNoise) * fogHeight;
+
+    // Pointer wake parts the fog like a hand sweeping through mist
+    float fogWake = exp(-distM * 5.0) * (0.45 + velMag * 0.55);
+    fogDensity *= 1.0 - clamp(fogWake, 0.0, 0.62);
+
+    float fogPhase = exp(-distM * 2.2) * 0.85 + exp(-distM * 0.7) * 0.25 + 0.16;
+    vec3 fogCool = vec3(0.10, 0.20, 0.27);
+    vec3 fogWarm = vec3(0.34, 0.22, 0.10);
+    vec3 fogTint = mix(fogCool, fogWarm, sceneWarmth);
+    vec3 fogLit = fogTint * (0.55 + fogPhase * (0.9 + sunIntensity * 1.5)) + beamColor * fogPhase * fogDensity * (0.10 + sunIntensity * 0.34);
+    float fogAlpha = clamp(fogDensity * (0.34 + sunIntensity * 0.10), 0.0, 0.56);
+
+    // Beams are carried by the mist: shafts bloom inside dense fog, vanish in clear air
+    vec3 foggedShafts = volumetricShafts * (0.62 + fogDensity * 1.05);
+    vec3 sceneHdr = relitBase + bloomLin + foggedShafts + opticalFlare + wetSpec + rimBounce + spores;
+    hdrCol = mix(sceneHdr, sceneHdr * (1.0 - fogAlpha * 0.38) + fogLit * fogAlpha * 0.62, fogAlpha > 0.0 ? 1.0 : 0.0);
+    vigStrength = 0.30;
     grainStrength = 0.018;
     exposure = 0.94;
   `,
@@ -363,7 +392,14 @@ const MODE_MAIN_BODIES: Record<number, string> = {
 
   // MODE 2: SOGNO — Tactile AR Spatial Lens, LiDAR Topographic Contours & Refractive Portal Rim
   2: /* glsl */ `
-    float radius = 0.19 + clamp(uParamA, 0.0, 1.0) * 0.21;
+    float pointerSpeed = clamp(velMag, 0.0, 2.0);
+    float pulseActive = step(0.0, uSognoPulse) * (1.0 - smoothstep(0.72, 1.0, uSognoPulse));
+    float pulseProgress = clamp(uSognoPulse / 0.82, 0.0, 1.0);
+    float pulseRadius = pulseProgress * 0.78;
+    float pulseRing = exp(-abs(distM - pulseRadius) * 76.0) * pulseActive;
+    float pulseWake = exp(-max(pulseRadius - distM, 0.0) * 11.0) * step(distM, pulseRadius) * pulseActive;
+    float clickKick = exp(-max(uSognoPulse, 0.0) * 7.0) * step(0.0, uSognoPulse);
+    float radius = 0.22 + pointerSpeed * 0.018 + clickKick * 0.045;
     float insideLens = invSmoothstep(radius - 0.012, radius + 0.012, distM);
 
     // Subtle Liquid-Glass optical refraction along the AR portal lens rim
@@ -403,8 +439,8 @@ const MODE_MAIN_BODIES: Record<number, string> = {
     float vertexDot = invSmoothstep(0.06, 0.12, length(meshCell)) * (0.28 + sobelEdge * 0.72);
 
     // Expanding LiDAR spatial depth-scan wave radiating organically from the cursor
-    float scanCycle = fract(uTime * 0.36);
-    float scanR = scanCycle * radius * 1.15;
+    float scanCycle = fract(uTime * (0.36 + pointerSpeed * 0.08));
+    float scanR = scanCycle * radius * 1.3;
     float scanRing = exp(-abs(distM - scanR) * 52.0) * (1.0 - scanCycle);
     float scanWake = exp(-max(scanR - distM, 0.0) * 14.0) * step(distM, scanR) * (1.0 - scanCycle) * 0.35;
 
@@ -416,9 +452,11 @@ const MODE_MAIN_BODIES: Record<number, string> = {
     // Keep physical handcrafted maquette rich & recognizable inside the AR portal while overlaying clean LiDAR telemetry
     vec3 arPortalView =
       baseLin * 0.66 +
-      mix(holoTint, sognoPearl, 0.45) * sobelEdge * (0.55 + scanRing * 0.85) +
-      holoTint * (topoLine * (0.35 + scanWake * 1.1) + vertexDot * 0.24) +
-      sognoCyan * scanRing * 0.58;
+      mix(holoTint, sognoPearl, 0.45) * sobelEdge * (0.55 + scanRing * 0.85 + pulseRing * 1.15) +
+      holoTint * (topoLine * (0.35 + scanWake * 1.1) + vertexDot * 0.24 + pulseWake * 0.42) +
+      sognoCyan * scanRing * 0.58 +
+      sognoPearl * pulseRing * 0.9 +
+      mix(sognoCyan, sognoPearl, 0.5) * exp(-distM * 10.0) * clickKick * 0.32;
 
     // Dreamlike floating AR starlight motes
     vec3 dreamMotes = vec3(0.0);
@@ -450,7 +488,7 @@ const MODE_MAIN_BODIES: Record<number, string> = {
     exposure = 0.94;
   `,
 
-  // MODE 3: Notas y Colores — Synesthetic Stage, Radial Shockwaves & Polar Starlight Bursts
+  // MODE 3: Notas y Colores — four quiet color lanes with a note-driven ripple
   3: /* glsl */ `
     float laneIdx = floor(uv.x * 4.0);
     float pulse = 0.0;
@@ -469,79 +507,43 @@ const MODE_MAIN_BODIES: Record<number, string> = {
       laneCol = vec3(0.08, 0.84, 0.98);
     }
 
-    float totalEnergy = (uBeatLanes.x + uBeatLanes.y + uBeatLanes.z + uBeatLanes.w) * 0.25;
     vec2 warpUv = uv + vec2(
-      sin(uv.y * 14.0 - uTime * 5.2) * (0.0045 * totalEnergy + vel.x * 0.004),
-      sin(uv.x * 16.0 + uTime * 6.5) * 0.010 * (0.10 + totalEnergy)
+      sin(uv.y * 8.0 - uTime * 1.8) * (0.0015 + pulse * 0.004 + vel.x * 0.002),
+      sin(uv.x * 8.0 + uTime * 1.5) * (0.002 + pulse * 0.003)
     );
     vec3 baseSrgb = sampleCover(warpUv);
     vec3 baseLin = toLinear(baseSrgb);
-    float baseLuma = lumaOf(baseSrgb);
-    vec3 bloomLin = sampleOpticalBloom(warpUv, texel, 0.48);
-
-    vec3 N = estimateNormal(warpUv, texel * 1.4, baseLuma, 2.4);
-    vec3 lightData = cursorLightSpecRim(N, uv, m, aspect, 32.0, 2.4);
+    vec3 bloomLin = sampleOpticalBloom(warpUv, texel, 0.36) * 0.12;
 
     float localX = fract(uv.x * 4.0);
-    float laneBorder = invSmoothstep(0.0, 0.026, min(localX, 1.0 - localX));
-    float glassSheen = invSmoothstep(0.0, 0.18, localX) * 0.09 * (0.4 + pulse);
+    float laneEdge = exp(-min(localX, 1.0 - localX) * 75.0);
+    float waveCenter = 0.5 + sin(uv.y * 12.0 - uTime * 2.4 + laneIdx * 1.3) * 0.2;
+    float noteRibbon = exp(-abs(localX - waveCenter) * 38.0) * (0.08 + pulse * 0.72);
 
-    vec2 spotOrigin = vec2((laneIdx + 0.5) * 0.25, 1.08);
-    vec2 toSpot = (uv - spotOrigin) * vec2(aspect, 1.0);
-    float cone = exp(-abs(toSpot.x) / max(0.16 + (1.0 - uv.y) * 0.24, 0.05)) * (0.15 + pulse * 0.65);
-
-    float f1 = sin(uv.y * 18.0 - uTime * 7.8 + laneIdx * 1.57) * 0.5 + 0.5;
-    float f2 = sin(uv.y * 34.0 - uTime * 11.4 + laneIdx * 2.3) * 0.5 + 0.5;
-    float ribbonCenter = 0.5 + (f1 - 0.5) * (0.28 + pulse * 0.44) + (f2 - 0.5) * (0.10 + pulse * 0.16);
-    float harmonicRibbon = exp(-abs(localX - ribbonCenter) * (15.0 - pulse * 7.5)) * (0.20 + pulse * 1.05);
-    float overtoneRibbon = exp(-abs(localX - (1.0 - ribbonCenter)) * 20.0) * (0.09 + pulse * 0.55);
-
-    float barCount = 5.0;
-    float barCell = fract(localX * barCount);
-    float barId = floor(localX * barCount);
-    float barGap = step(0.16, barCell) * step(barCell, 0.84);
-    float barHeight = (0.07 + 0.06 * sin(uTime * 6.0 + barId * 1.4 + laneIdx * 2.0)) +
-      pulse * (0.35 + 0.18 * sin(barId * 1.9 + uTime * 12.0));
-    float eqBar = barGap * invSmoothstep(barHeight - 0.02, barHeight + 0.02, uv.y) * (0.28 + pulse * 0.72);
-    float eqTip = barGap * exp(-abs(uv.y - barHeight) * 60.0) * (0.35 + pulse * 0.95);
-
-    // Single-pass radial shockwave rings + polar 8-point starlight burst particles (zero nested loops!)
-    vec3 burstLight = vec3(0.0);
-    for (int l = 0; l < 4; l++) {
-      float fl = float(l);
-      float lp = l == 0 ? uBeatLanes.x : (l == 1 ? uBeatLanes.y : (l == 2 ? uBeatLanes.z : uBeatLanes.w));
-      vec3 lc = l == 0
-        ? vec3(0.14, 0.88, 0.42)
-        : (l == 1 ? vec3(0.95, 0.18, 0.56) : (l == 2 ? vec3(1.0, 0.78, 0.06) : vec3(0.08, 0.84, 0.98)));
-      vec2 anchor = vec2((fl + 0.5) * 0.25, 0.18);
-      vec2 bd = (uv - anchor) * vec2(aspect, 1.0);
-      float bDist = length(bd);
-      float bAng = atan(bd.y, bd.x);
-      float waveAge = 1.0 - lp;
-      float ringR = 0.05 + waveAge * 0.54;
-      float ringGlow = exp(-abs(bDist - ringR) * 32.0) * lp * 1.25;
-      float starSpokes = pow(max(cos(bAng * 6.0 + fl * 1.1 + waveAge * 2.4) * 0.5 + 0.5, 0.0001), 16.0);
-      float starRadial = exp(-abs(bDist - (0.04 + waveAge * 0.46)) * 22.0);
-      burstLight += lc * ringGlow + mix(lc, vec3(1.0, 0.98, 0.94), 0.58) * starSpokes * starRadial * lp * 1.65;
-    }
-
-    float edgeDist = min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y));
-    float stageRim = exp(-edgeDist * 18.0) * (0.20 + totalEnergy * 0.85 + velMag * 0.25);
+    vec2 noteOrigin = vec2((laneIdx + 0.5) * 0.25, 0.18);
+    float noteDistance = length((uv - noteOrigin) * vec2(aspect, 1.0));
+    float noteRadius = 0.04 + (1.0 - pulse) * 0.55;
+    float noteWave = exp(-abs(noteDistance - noteRadius) * 38.0) * pulse;
 
     hdrCol =
-      baseLin * (0.56 + pulse * 0.42 + totalEnergy * 0.18 + lightData.x * 0.22) +
-      bloomLin * (0.38 + totalEnergy * 0.45) +
-      laneCol * (harmonicRibbon + overtoneRibbon + eqBar * 0.68 + cone * 0.45 + laneBorder * (0.20 + pulse * 0.45) + glassSheen + stageRim * 0.55) +
-      vec3(0.96, 0.99, 1.0) * (harmonicRibbon * pulse * 0.42 + eqTip * 0.65 + lightData.y * 0.28) +
-      burstLight;
-    vigStrength = 0.26;
-    grainStrength = 0.018;
-    exposure = 0.88;
+      baseLin * (0.94 + pulse * 0.08) +
+      bloomLin +
+      laneCol * (0.035 + laneEdge * (0.06 + pulse * 0.1) + noteRibbon * 0.42) +
+      vec3(0.95, 0.98, 1.0) * noteWave * 0.78;
+    vigStrength = 0.2;
+    grainStrength = 0.009;
+    exposure = 0.96;
   `,
 
   // MODE 4: The Amazing Digital Circus 2 — Curved CRT Glass, Phosphor & Glitch
   4: /* glsl */ `
-    float glitchAmt = clamp(uParamA, 0.0, 1.0);
+    float pointerActivity = smoothstep(0.015, 0.28, velMag);
+    float cursorField = exp(-distM * 4.4);
+    float glitchAmt = clamp(
+      0.12 + pointerActivity * 0.38 + cursorField * 0.14 + uTadcPulse * 0.66,
+      0.0,
+      1.0
+    );
     vec2 centered = uv - 0.5;
     float r2 = dot(centered, centered);
     float barrel = 1.0 + r2 * (0.16 + glitchAmt * 0.16);
@@ -555,7 +557,7 @@ const MODE_MAIN_BODIES: Record<number, string> = {
     float timeStep = floor(uTime * 13.0);
     float rowRnd = hash(vec2(rowBucket, timeStep));
     float rowGlitch = step(0.86 - glitchAmt * 0.24, rowRnd);
-    float cursorBoost = exp(-distM * 3.0) * 0.018;
+    float cursorBoost = cursorField * (0.018 + pointerActivity * 0.055 + uTadcPulse * 0.09);
     float glitchStrength = glitchAmt * 0.042 + cursorBoost + velMag * 0.016;
     float xShift = ((rowRnd - 0.5) * glitchStrength * (1.0 + rowGlitch * 3.4)) + syncShear;
 

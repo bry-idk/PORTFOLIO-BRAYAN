@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { ImageOff, Maximize2 } from 'lucide-react'
+import { ImageOff } from 'lucide-react'
 import { Lang, MediaAsset } from '../types/portfolio'
 import { mediaUrl } from '../utils/mediaUrl'
 
@@ -9,29 +9,36 @@ export interface ShaderImagePortalProps {
   accentHex: string
   onOpen: () => void
   className?: string
-  aspect?: MediaAsset['aspect']
+  aspect?: MediaAsset['aspect'] | 'fill' | 'portrait-fill'
   showCaptionBar?: boolean
+  showBadge?: boolean
   priority?: boolean
 }
 
-const ASPECT_VIEWPORT_CLASS: Record<NonNullable<MediaAsset['aspect']>, string> = {
+const ASPECT_VIEWPORT_CLASS: Record<
+  NonNullable<MediaAsset['aspect']> | 'fill' | 'portrait-fill',
+  string
+> = {
   portrait: 'aspect-[3/4]',
   landscape: 'aspect-[16/10]',
   square: 'aspect-square',
   wide: 'aspect-[16/9]',
+  panoramic: 'aspect-[2/1]',
+  fill: 'aspect-[16/9] lg:aspect-auto lg:flex-1 lg:min-h-0',
+  'portrait-fill': 'aspect-[3/4] lg:aspect-auto lg:flex-1 lg:min-h-0',
 }
 
 export const ShaderImagePortal: React.FC<ShaderImagePortalProps> = ({
   asset,
   lang,
   accentHex,
-  onOpen,
   className = '',
   aspect,
   showCaptionBar = true,
+  showBadge = false,
   priority = false,
 }) => {
-  const cardRef = useRef<HTMLButtonElement>(null)
+  const cardRef = useRef<HTMLDivElement>(null)
   const rafRef = useRef<number | null>(null)
   const pendingCoords = useRef<{ x: number; y: number } | null>(null)
   const [imgError, setImgError] = useState(false)
@@ -73,7 +80,7 @@ export const ShaderImagePortal: React.FC<ShaderImagePortalProps> = ({
     el.style.setProperty('--portal-scale', '1.012')
   }
 
-  const handleMove = (e: React.MouseEvent<HTMLButtonElement>) => {
+  const handleMove = (e: React.MouseEvent<HTMLDivElement>) => {
     pendingCoords.current = { x: e.clientX, y: e.clientY }
     if (rafRef.current === null) {
       if (typeof requestAnimationFrame === 'function') {
@@ -87,6 +94,7 @@ export const ShaderImagePortal: React.FC<ShaderImagePortalProps> = ({
   const handleEnter = () => {
     const el = cardRef.current
     if (!el) return
+    el.style.willChange = 'transform'
     el.style.setProperty('--portal-scale', '1.012')
   }
 
@@ -98,6 +106,7 @@ export const ShaderImagePortal: React.FC<ShaderImagePortalProps> = ({
     pendingCoords.current = null
     const el = cardRef.current
     if (!el) return
+    el.style.willChange = 'auto'
     el.style.setProperty('--rx', '0deg')
     el.style.setProperty('--ry', '0deg')
     el.style.setProperty('--gx', '50%')
@@ -106,12 +115,9 @@ export const ShaderImagePortal: React.FC<ShaderImagePortalProps> = ({
   }
 
   return (
-    <button
+    <div
       ref={cardRef}
-      type="button"
       data-glass-skip=""
-      data-cursor="ZOOM"
-      onClick={onOpen}
       onMouseEnter={handleEnter}
       onMouseLeave={handleLeave}
       onMouseMove={handleMove}
@@ -125,10 +131,9 @@ export const ShaderImagePortal: React.FC<ShaderImagePortalProps> = ({
           '--portal-accent': accentHex,
           transform:
             'perspective(960px) rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--portal-scale))',
-          willChange: 'transform',
         } as React.CSSProperties
       }
-      className={`group relative flex h-full w-full flex-col overflow-hidden rounded-2xl border border-white/[0.1] bg-[#070910]/90 text-left backdrop-blur-md transition-[transform,border-color,box-shadow] duration-300 ease-out hover:border-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2EFF7B] ${className}`}
+      className={`portfolio-panel-shadow group relative flex h-full w-full flex-col overflow-hidden rounded-2xl border border-white/[0.1] bg-[#070910]/95 text-left transition-[transform,border-color] duration-300 ease-out hover:border-white/25 ${className}`}
     >
       {/* Subtle accent rim refraction on hover */}
       <div
@@ -182,33 +187,33 @@ export const ShaderImagePortal: React.FC<ShaderImagePortalProps> = ({
           }}
         />
 
-        {/* Editorial dark edge scrim for legible overlay badges */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/60 to-transparent"
-        />
+        {showBadge && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/60 to-transparent"
+          />
+        )}
 
-        {/* Top exhibition reference & optical zoom reticle */}
-        <div className="pointer-events-none absolute top-2.5 right-2.5 left-2.5 z-10 flex items-center justify-between gap-2">
-          {asset.pdfPageRef ? (
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-white/15 bg-black/70 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-zinc-200 backdrop-blur-md">
-              <span
-                className="h-1.5 w-1.5 rounded-full"
-                style={{ backgroundColor: accentHex }}
-              />
-              {asset.pdfPageRef}
-            </span>
-          ) : (
-            <span className="rounded-md border border-white/15 bg-black/65 px-2 py-0.5 font-mono text-[10px] tracking-wider text-zinc-300 backdrop-blur-md">
-              {lang === 'en' ? 'ARCHIVE' : 'ARCHIVO'}
-            </span>
-          )}
-          <span
-            className="flex h-7 w-7 items-center justify-center rounded-full border border-white/20 bg-black/70 text-white opacity-0 backdrop-blur-md transition-all duration-200 group-hover:opacity-100"
-            style={{ borderColor: `${accentHex}70` }}
-          >
-            <Maximize2 className="h-3.5 w-3.5" />
-          </span>
+        {/* Optional archive reference badge */}
+        <div
+          className={`pointer-events-none absolute top-2.5 right-2.5 left-2.5 z-10 flex items-center gap-2 ${
+            showBadge ? 'justify-between' : 'justify-end'
+          }`}
+        >
+          {showBadge &&
+            (asset.pdfPageRef ? (
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-white/15 bg-black/70 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-zinc-200 backdrop-blur-md">
+                <span
+                  className="h-1.5 w-1.5 rounded-full"
+                  style={{ backgroundColor: accentHex }}
+                />
+                {asset.pdfPageRef}
+              </span>
+            ) : (
+              <span className="rounded-md border border-white/15 bg-black/65 px-2 py-0.5 font-mono text-[10px] tracking-wider text-zinc-300 backdrop-blur-md">
+                {lang === 'en' ? 'ARCHIVE' : 'ARCHIVO'}
+              </span>
+            ))}
         </div>
       </div>
 
@@ -224,6 +229,6 @@ export const ShaderImagePortal: React.FC<ShaderImagePortalProps> = ({
           </p>
         </div>
       )}
-    </button>
+    </div>
   )
 }

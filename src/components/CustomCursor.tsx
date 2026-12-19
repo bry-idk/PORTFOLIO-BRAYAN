@@ -8,7 +8,7 @@ function withHexAlpha(hex: string, alphaHex: string, fallback: string): string {
   return /^#[0-9a-fA-F]{6}$/.test(hex) ? `${hex}${alphaHex}` : fallback
 }
 
-export const CustomCursor: React.FC<CustomCursorProps> = ({
+export const CustomCursor: React.FC<CustomCursorProps> = React.memo(({
   accentHex = '#2EFF7B',
 }) => {
   const ringRef = useRef<HTMLDivElement>(null)
@@ -115,18 +115,38 @@ export const CustomCursor: React.FC<CustomCursorProps> = ({
     }
 
     let scrollCheckRaf = 0
+    let scrollTimer = 0
+    let lastScrollCheck = 0
+    const runScrollHitTest = () => {
+      scrollCheckRaf = 0
+      lastScrollCheck = performance.now()
+      if (typeof document.elementFromPoint === 'function') {
+        const underPointer = document.elementFromPoint(
+          mouseX,
+          mouseY
+        ) as HTMLElement | null
+        updateTargetFromElement(underPointer)
+      }
+    }
+
     const onScroll = () => {
-      if (!visibleRef.current || scrollCheckRaf) return
-      scrollCheckRaf = requestAnimationFrame(() => {
-        scrollCheckRaf = 0
-        if (typeof document.elementFromPoint === 'function') {
-          const underPointer = document.elementFromPoint(
-            mouseX,
-            mouseY
-          ) as HTMLElement | null
-          updateTargetFromElement(underPointer)
+      if (!visibleRef.current) return
+      const now = performance.now()
+      if (now - lastScrollCheck >= 120) {
+        if (!scrollCheckRaf) {
+          scrollCheckRaf = requestAnimationFrame(runScrollHitTest)
         }
-      })
+        return
+      }
+      if (scrollTimer) {
+        window.clearTimeout(scrollTimer)
+      }
+      scrollTimer = window.setTimeout(() => {
+        scrollTimer = 0
+        if (visibleRef.current && !scrollCheckRaf) {
+          scrollCheckRaf = requestAnimationFrame(runScrollHitTest)
+        }
+      }, 120)
     }
 
     const onLeave = () => {
@@ -147,6 +167,14 @@ export const CustomCursor: React.FC<CustomCursorProps> = ({
         rafId = 0
         isRunning = false
       }
+      if (scrollCheckRaf) {
+        cancelAnimationFrame(scrollCheckRaf)
+        scrollCheckRaf = 0
+      }
+      if (scrollTimer) {
+        window.clearTimeout(scrollTimer)
+        scrollTimer = 0
+      }
     }
 
     window.addEventListener('mousemove', onMove, { passive: true })
@@ -162,6 +190,9 @@ export const CustomCursor: React.FC<CustomCursorProps> = ({
       }
       if (scrollCheckRaf) {
         cancelAnimationFrame(scrollCheckRaf)
+      }
+      if (scrollTimer) {
+        window.clearTimeout(scrollTimer)
       }
     }
   }, [])
@@ -214,4 +245,4 @@ export const CustomCursor: React.FC<CustomCursorProps> = ({
       />
     </div>
   )
-}
+})

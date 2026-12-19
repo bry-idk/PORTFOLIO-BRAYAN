@@ -2,36 +2,126 @@ import React, { useEffect, useRef, useState } from 'react'
 import { Film, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react'
 import { Lang, VideoAsset } from '../types/portfolio'
 import { mediaUrl } from '../utils/mediaUrl'
+import { useDocumentVisible } from '../utils/viewportEnv'
 
 export interface VideoPlayerProps {
   video: VideoAsset
   lang: Lang
   accentHex: string
+  compact?: boolean
+  hideCaption?: boolean
+  autoPlayMuted?: boolean
+  showAutoPlayControls?: boolean
+  aspectClassName?: string
+  mediaClassName?: string
+  controlsPosition?: 'top-right' | 'bottom-right'
+  className?: string
 }
 
 export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   video,
   lang,
   accentHex,
+  compact = false,
+  hideCaption = false,
+  autoPlayMuted = false,
+  showAutoPlayControls = false,
+  aspectClassName = '',
+  mediaClassName = '',
+  controlsPosition = 'top-right',
+  className = '',
 }) => {
+  const isPortrait = video.aspect === 'portrait'
+  const isUltrawide = video.aspect === 'ultrawide'
+  const resolvedAspectClass = aspectClassName
+    ? aspectClassName
+    : video.aspectRatio
+      ? ''
+      : isPortrait
+        ? 'aspect-[9/16]'
+        : isUltrawide
+          ? 'aspect-[64/27]'
+          : 'aspect-video'
+  const resolvedAspectStyle =
+    !aspectClassName && video.aspectRatio
+      ? { aspectRatio: video.aspectRatio }
+      : undefined
+  const resolvedMediaClass = `h-full w-full object-cover ${mediaClassName}`.trim()
+  const isGif = /\.gif(?:$|\?)/i.test(video.src)
   const containerRef = useRef<HTMLDivElement>(null)
   const vidRef = useRef<HTMLVideoElement>(null)
+  const retryTimerRef = useRef<number | null>(null)
   const [playing, setPlaying] = useState(false)
-  const [muted, setMuted] = useState(true)
-  const [preloadMode, setPreloadMode] = useState<'none' | 'metadata'>('none')
-  const [hasError, setHasError] = useState(false)
 
-  // Upgrade preload="none" -> "metadata" only when approaching viewport,
-  // and auto-pause playback if the video scrolls out of view.
+  useEffect(() => {
+    return () => {
+      if (retryTimerRef.current !== null) {
+        window.clearTimeout(retryTimerRef.current)
+      }
+    }
+  }, [])
+  const [muted, setMuted] = useState(true)
+  const [preloadMode, setPreloadMode] = useState<'none' | 'metadata' | 'auto'>(
+    autoPlayMuted ? 'metadata' : 'none'
+  )
+  const [hasError, setHasError] = useState(false)
+  const inViewRef = useRef(false)
+  const tabVisible = useDocumentVisible()
+
+  // Pause/resume auto-playing muted reels using shared document visibility store
+  useEffect(() => {
+    if (!autoPlayMuted) return
+    const el = vidRef.current
+    if (!el) return
+    if (!tabVisible) {
+      try {
+        if (!el.paused && typeof el.pause === 'function') {
+          el.pause()
+        }
+      } catch {
+        // Ignore jsdom pause error
+      }
+    } else if (inViewRef.current) {
+      el.muted = true
+      try {
+        if (typeof el.play === 'function') {
+          const playPromise = el.play()
+          if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch(() => {})
+          }
+        }
+      } catch {
+        // Ignore unimplemented or blocked autoplay in headless/jsdom envs
+      }
+    }
+  }, [autoPlayMuted, tabVisible])
+
+  // Upgrade preload="none" -> "metadata"/"auto" when approaching viewport,
+  // auto-play muted reels if requested, and auto-pause off-screen.
   useEffect(() => {
     const container = containerRef.current
     if (!container || typeof IntersectionObserver === 'undefined') return
+
+    const safePlayMuted = (el: HTMLVideoElement | null) => {
+      if (!el || !autoPlayMuted || document.hidden) return
+      el.muted = true
+      try {
+        if (typeof el.play === 'function') {
+          const playPromise = el.play()
+          if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch(() => {})
+          }
+        }
+      } catch {
+        // Ignore unimplemented or blocked autoplay in headless/jsdom envs
+      }
+    }
 
     const preloadObserver = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
-            setPreloadMode('metadata')
+            setPreloadMode(autoPlayMuted ? 'auto' : 'metadata')
             preloadObserver.disconnect()
             break
           }
@@ -44,11 +134,19 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       (entries) => {
         const entry = entries[0]
         if (!entry) return
+        inViewRef.current = entry.isIntersecting
+        const el = vidRef.current
         if (!entry.isIntersecting) {
-          const el = vidRef.current
-          if (el && !el.paused) {
-            el.pause()
+          try {
+            if (el && !el.paused && typeof el.pause === 'function') {
+              el.pause()
+            }
+          } catch {
+            // Ignore jsdom pause error
           }
+        } else if (autoPlayMuted) {
+          setPreloadMode('auto')
+          safePlayMuted(el)
         }
       },
       { threshold: 0.05 }
@@ -61,7 +159,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       preloadObserver.disconnect()
       visibilityObserver.disconnect()
     }
-  }, [])
+  }, [autoPlayMuted])
 
   const togglePlay = () => {
     if (hasError) return
@@ -95,7 +193,11 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   const handleRetry = () => {
     setHasError(false)
     setPreloadMode('metadata')
-    window.setTimeout(() => {
+    if (retryTimerRef.current !== null) {
+      window.clearTimeout(retryTimerRef.current)
+    }
+    retryTimerRef.current = window.setTimeout(() => {
+      retryTimerRef.current = null
       vidRef.current?.load()
     }, 0)
   }
@@ -104,7 +206,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     <div
       ref={containerRef}
       data-glass-skip=""
-      className="group relative overflow-hidden rounded-2xl border border-white/[0.09] bg-[#080A11]/95 shadow-[0_24px_70px_-35px_rgba(0,0,0,0.85)] transition-colors duration-300 hover:border-white/20"
+      className={`portfolio-panel-shadow group relative overflow-hidden rounded-2xl border border-white/[0.09] bg-[#080A11]/95 transition-colors duration-300 hover:border-white/20 ${className}`}
     >
       {/* Subtle top accent hairline */}
       <div
@@ -115,7 +217,10 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
         }}
       />
 
-      <div className="relative aspect-video w-full overflow-hidden bg-[#05060A]">
+      <div
+        className={`relative ${resolvedAspectClass ? `${resolvedAspectClass} ` : ''}w-full overflow-hidden bg-[#05060A]`}
+        style={resolvedAspectStyle}
+      >
         {hasError ? (
           <div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-[#06080E]">
             {video.poster && (
@@ -124,7 +229,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                 alt={video.title[lang]}
                 loading="lazy"
                 decoding="async"
-                className="h-full w-full object-cover opacity-55"
+                className={`${resolvedMediaClass} opacity-55`}
               />
             )}
             <div className="crt-scanlines pointer-events-none absolute inset-0 opacity-40" />
@@ -151,27 +256,37 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
               </button>
             </div>
           </div>
+        ) : isGif ? (
+          <img
+            src={mediaUrl(video.src)}
+            alt={video.title[lang]}
+            loading="lazy"
+            decoding="async"
+            onError={() => setHasError(true)}
+            className={resolvedMediaClass}
+          />
         ) : (
           <>
             <video
               ref={vidRef}
               src={mediaUrl(video.src)}
               poster={video.poster ? mediaUrl(video.poster) : undefined}
-              muted={muted}
+              autoPlay={autoPlayMuted}
+              muted={autoPlayMuted ? true : muted}
               playsInline
               loop
               preload={preloadMode}
-              controls={playing}
+              controls={autoPlayMuted ? false : playing}
               onPlay={() => setPlaying(true)}
               onPause={() => setPlaying(false)}
               onError={() => {
                 setPlaying(false)
                 setHasError(true)
               }}
-              className="h-full w-full object-cover"
+              className={resolvedMediaClass}
             />
 
-            {!playing && (
+            {!playing && !autoPlayMuted && (
               <button
                 type="button"
                 onClick={togglePlay}
@@ -193,70 +308,88 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
           </>
         )}
 
-        <div className="pointer-events-none absolute top-3 right-3 left-3 z-10 flex items-center justify-between">
-          <span className="inline-flex items-center gap-2 rounded-md border border-white/15 bg-black/70 px-2.5 py-1 font-mono text-[10px] tracking-wider text-zinc-200 backdrop-blur-md">
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${playing ? 'animate-pulse' : ''}`}
-              style={{ backgroundColor: accentHex }}
-            />
-            REEL · {video.durationLabel}
-          </span>
-
-          {!hasError && (
-            <div className="pointer-events-auto flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={toggleMute}
-                aria-label={
-                  muted
-                    ? lang === 'en'
-                      ? 'Unmute'
-                      : 'Activar audio'
-                    : lang === 'en'
-                      ? 'Mute'
-                      : 'Silenciar audio'
-                }
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-black/70 text-zinc-200 backdrop-blur-md transition hover:border-white/50 hover:text-white"
+        <div
+          className={`pointer-events-none ${
+            controlsPosition === 'bottom-right' ? 'bottom-3' : 'top-3'
+          } right-3 left-3 absolute z-10 flex items-center justify-end`}
+        >
+          {!hasError &&
+            !isGif &&
+            (!autoPlayMuted || showAutoPlayControls) && (
+              <div
+                className={`pointer-events-auto flex items-center gap-1.5 ${
+                  autoPlayMuted && showAutoPlayControls
+                    ? 'opacity-85 transition-opacity duration-200 group-hover:opacity-100'
+                    : ''
+                }`}
               >
-                {muted ? (
-                  <VolumeX className="h-3.5 w-3.5" />
-                ) : (
-                  <Volume2 className="h-3.5 w-3.5" />
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={togglePlay}
-                aria-label={
-                  playing
-                    ? lang === 'en'
-                      ? 'Pause'
-                      : 'Pausar'
-                    : lang === 'en'
-                      ? 'Play'
-                      : 'Reproducir'
-                }
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-black/70 text-zinc-200 backdrop-blur-md transition hover:border-white/50 hover:text-white"
-              >
-                {playing ? (
-                  <Pause className="h-3.5 w-3.5" />
-                ) : (
-                  <Play className="h-3.5 w-3.5" />
-                )}
-              </button>
-            </div>
-          )}
+                <button
+                  type="button"
+                  onClick={toggleMute}
+                  aria-label={
+                    muted
+                      ? lang === 'en'
+                        ? 'Unmute'
+                        : 'Activar audio'
+                      : lang === 'en'
+                        ? 'Mute'
+                        : 'Silenciar audio'
+                  }
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-black/70 text-zinc-200 backdrop-blur-md transition hover:border-white/50 hover:text-white"
+                >
+                  {muted ? (
+                    <VolumeX className="h-3.5 w-3.5" />
+                  ) : (
+                    <Volume2 className="h-3.5 w-3.5" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={togglePlay}
+                  aria-label={
+                    playing
+                      ? lang === 'en'
+                        ? 'Pause'
+                        : 'Pausar'
+                      : lang === 'en'
+                        ? 'Play'
+                        : 'Reproducir'
+                  }
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-black/70 text-zinc-200 backdrop-blur-md transition hover:border-white/50 hover:text-white"
+                >
+                  {playing ? (
+                    <Pause className="h-3.5 w-3.5" />
+                  ) : (
+                    <Play className="h-3.5 w-3.5" />
+                  )}
+                </button>
+              </div>
+            )}
         </div>
       </div>
 
-      <div className="flex flex-col gap-1 border-t border-white/[0.08] bg-[#07090F]/95 px-4 py-3.5 sm:px-5">
-        <h5 className="font-sans text-sm font-semibold tracking-tight text-white sm:text-[15px]">
-          {video.title[lang]}
-        </h5>
-        <p className="text-xs leading-relaxed text-zinc-400">
-          {video.caption[lang]}
-        </p>
-      </div>
+      {!isGif && !hideCaption && (
+        <div
+          className={`flex flex-col gap-1 border-t border-white/[0.08] bg-[#07090F]/95 ${
+            compact ? 'px-3.5 py-2.5' : 'px-4 py-3.5 sm:px-5'
+          }`}
+        >
+          <h5
+            className={`font-sans font-semibold tracking-tight text-white ${
+              compact ? 'text-[13px] leading-snug' : 'text-sm sm:text-[15px]'
+            }`}
+          >
+            {video.title[lang]}
+          </h5>
+          <p
+            className={`leading-relaxed text-zinc-400 ${
+              compact ? 'line-clamp-2 text-[11.5px]' : 'text-xs'
+            }`}
+          >
+            {video.caption[lang]}
+          </p>
+        </div>
+      )}
     </div>
   )
 }

@@ -1,5 +1,12 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { GlassCard, type GlassCardProps, type GlassOptics } from '@/components/liquid-glass'
+import React, { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { GlassLayer, type GlassCardProps, type GlassOptics } from '@/components/liquid-glass'
+import { useLiquidGlassConfig } from '../context/LiquidGlassConfigContext'
+import {
+  observeElementResize,
+  observeGlassVisibility,
+  useDocumentVisible,
+  usePrefersReducedMotion,
+} from '../utils/viewportEnv'
 
 /**
  * Dark obsidian Liquid Glass optical preset tuned for the live WebGL fluid canvas.
@@ -22,6 +29,30 @@ export const PORTFOLIO_GLASS_OPTICS: GlassOptics = {
   frostMix: 0.9,
 }
 
+const CARD_BASE_OPTICS: GlassOptics = {
+  bendMode: 'radial',
+  borderColor: '#000000',
+  borderAlpha: 0,
+  borderWidth: 0.95,
+  outlineColor: '#000000',
+  outlineAlpha: 0,
+  outlineWidth: 0.1,
+  frostMix: 1,
+  frostEdge: 1,
+  saturation: 1.5,
+  refraction: 1,
+  bendDepth: 0.7,
+  bendCurve: 12,
+  dispersion: 0,
+  magnify: 0,
+  light: 0,
+  cursorLight: false,
+  shadow: 0,
+}
+
+const CLEAR_FALLBACK_CLASS =
+  'border border-transparent bg-white/(--glass-card-tint) text-neutral-900 backdrop-blur-(--glass-card-blur) backdrop-saturate-150 dark:border-white/45 dark:bg-[#282828]/(--glass-card-tint-dark) dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900'
+
 export interface LiquidGlassPanelProps
   extends Omit<GlassCardProps, 'material' | 'optics'> {
   /** Optional chromatic accent hex for the top specular rim hairline. */
@@ -35,164 +66,180 @@ export interface LiquidGlassPanelProps
    * Defaults to true.
    */
   liveInView?: boolean
+  /**
+   * When true, refracts `<main>` and `<footer>` DOM content behind the panel (used
+   * for floating overlays such as the quick menu drawer). Defaults to false so
+   * card surfaces only walk the fixed WebGL backdrop cleanly.
+   */
+  refractPage?: boolean
 }
 
-function getPrefersReducedMotion(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return false
-  }
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
-
-export const LiquidGlassPanel: React.FC<LiquidGlassPanelProps> = ({
+export const LiquidGlassPanel: React.FC<LiquidGlassPanelProps> = React.memo(({
   children,
   accentHex,
   tint = 0.42,
   blur = 6,
   live,
   liveInView = true,
+  refractPage = false,
   optics,
   className = '',
+  style,
   ...rest
 }) => {
-  const wrapperRef = useRef<HTMLDivElement>(null)
+  const { config } = useLiquidGlassConfig()
+  const hostRef = useRef<HTMLDivElement>(null)
   const [inView, setInView] = useState(false)
-  const [tabVisible, setTabVisible] = useState(
-    typeof document === 'undefined' ? true : !document.hidden
-  )
-  const [reducedMotion, setReducedMotion] = useState(getPrefersReducedMotion)
+  const tabVisible = useDocumentVisible()
+  const reducedMotion = usePrefersReducedMotion()
 
   useEffect(() => {
-    if (typeof document === 'undefined') return
-    const onVisibility = () => setTabVisible(!document.hidden)
-    document.addEventListener('visibilitychange', onVisibility)
-    return () => document.removeEventListener('visibilitychange', onVisibility)
-  }, [])
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-      return
-    }
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
-    setReducedMotion(mq.matches)
-    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches)
-    if (typeof mq.addEventListener === 'function') {
-      mq.addEventListener('change', onChange)
-      return () => mq.removeEventListener('change', onChange)
-    }
-  }, [])
-
-  useEffect(() => {
-    const wrapper = wrapperRef.current
-    const host = wrapper?.querySelector<HTMLElement>('[data-glass-host]')
-    if (!host || typeof IntersectionObserver === 'undefined') {
-      setInView(true)
-      return
-    }
+    const host = hostRef.current
+    if (!host) return
 
     let settleTimer: number | null = null
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0]
-        if (!entry) return
-        const visible = entry.isIntersecting
-        setInView(visible)
-
-        if (visible) {
-          if (settleTimer !== null) window.clearTimeout(settleTimer)
-          settleTimer = window.setTimeout(() => {
-            host.dispatchEvent(new Event('glass-measure'))
-          }, 90)
-        }
-      },
-      { rootMargin: '80px 0px' }
-    )
-
-    observer.observe(host)
+    const stopObserving = observeGlassVisibility(host, (visible) => {
+      setInView(visible)
+      if (visible) {
+        if (settleTimer !== null) window.clearTimeout(settleTimer)
+        settleTimer = window.setTimeout(() => {
+          host.dispatchEvent(new Event('glass-measure'))
+        }, 90)
+      }
+    })
 
     let resizeTimer: number | null = null
-    let resizeObserver: ResizeObserver | null = null
-    if (typeof ResizeObserver !== 'undefined') {
-      resizeObserver = new ResizeObserver(() => {
-        if (resizeTimer !== null) window.clearTimeout(resizeTimer)
-        resizeTimer = window.setTimeout(() => {
-          host.dispatchEvent(new Event('glass-measure'))
-        }, 80)
-      })
-      resizeObserver.observe(host)
-    }
+    const stopResizing = observeElementResize(host, () => {
+      if (resizeTimer !== null) window.clearTimeout(resizeTimer)
+      resizeTimer = window.setTimeout(() => {
+        host.dispatchEvent(new Event('glass-measure'))
+      }, 80)
+    })
 
     return () => {
-      observer.disconnect()
-      resizeObserver?.disconnect()
+      stopObserving()
+      stopResizing()
       if (settleTimer !== null) window.clearTimeout(settleTimer)
       if (resizeTimer !== null) window.clearTimeout(resizeTimer)
     }
   }, [])
 
-  const mergedOptics = useMemo<GlassOptics>(
-    () => ({
-      ...PORTFOLIO_GLASS_OPTICS,
-      ...optics,
-    }),
-    [optics]
+  const effectiveTint = Math.max(
+    0,
+    Math.min(0.92, config.tint * (tint / 0.42))
   )
+  const effectiveBlur = Math.max(
+    0,
+    Math.min(24, config.blur * (blur / 6))
+  )
+
+  const mergedOptics = useMemo<GlassOptics>(() => {
+    const dynamicBorderAlpha = Math.min(1, 0.68 * config.borderGlow)
+    return {
+      ...CARD_BASE_OPTICS,
+      ...PORTFOLIO_GLASS_OPTICS,
+      bendMode: config.bendMode,
+      refraction: config.refraction,
+      dispersion: config.dispersion,
+      saturation: config.saturation,
+      light: config.light,
+      rim: config.light * (0.7 + config.borderGlow * 0.45),
+      rimShine:
+        config.bendMode === 'bezel'
+          ? Math.min(1, 0.25 + config.borderGlow * 0.5)
+          : undefined,
+      borderAlpha: dynamicBorderAlpha,
+      borderWidth: Math.max(0.5, 1.55 * Math.max(0.45, config.borderGlow)),
+      frostMix: effectiveBlur > 0 ? 0.9 : 0,
+      ...optics,
+      dark: {
+        tintColor: '#282828',
+        tint: effectiveTint,
+        borderColor: optics?.borderColor ?? PORTFOLIO_GLASS_OPTICS.borderColor ?? '#ffffff',
+        borderAlpha: optics?.borderAlpha ?? dynamicBorderAlpha,
+        outlineColor: optics?.outlineColor ?? PORTFOLIO_GLASS_OPTICS.outlineColor ?? '#000000',
+        outlineAlpha: optics?.outlineAlpha ?? PORTFOLIO_GLASS_OPTICS.outlineAlpha ?? 0.32,
+        ...optics?.dark,
+      },
+    }
+  }, [config, effectiveBlur, effectiveTint, optics])
 
   const shouldLive =
     tabVisible &&
     !reducedMotion &&
     inView &&
+    config.liveRefraction &&
     (live !== undefined ? live : liveInView)
 
   const rimAccent = accentHex ?? '#2EFF7B'
+  const glowScale = config.borderGlow
+  const perimeterOpacity = Math.max(0, Math.min(1, glowScale))
+  const extraGlow = glowScale > 1 ? Math.min(1, (glowScale - 1) / 0.8) : 0
+
+  const hostClass = `portfolio-panel-shadow group relative rounded-2xl text-zinc-100 transition-transform duration-300 ${className}`
+  const corners = /(^|\s)!?rounded-/.test(hostClass) ? '' : 'rounded-[28px]'
+  const look: CSSProperties = {
+    '--glass-card-tint': `${Math.min(1, Math.max(0, effectiveTint)) * 100}%`,
+    '--glass-card-tint-dark': `${Math.min(1, Math.max(0, effectiveTint)) * 100}%`,
+    '--glass-card-blur': `${Math.max(0, effectiveBlur)}px`,
+  } as CSSProperties
 
   return (
-    <div ref={wrapperRef} className="contents">
-      <GlassCard
+    <div
+      ref={hostRef}
+      data-glass-host=""
+      className={`${corners} ${CLEAR_FALLBACK_CLASS} ${hostClass}`}
+      style={{ ...look, ...style }}
+      {...rest}
+    >
+      {/* The glass layer must be the host's first child */}
+      <GlassLayer
         material="clear"
-        tint={tint}
-        blur={blur}
+        tint={effectiveTint}
+        blur={effectiveBlur}
         live={shouldLive}
+        swell={false}
+        except={refractPage ? undefined : 'main, footer'}
         optics={mergedOptics}
-        className={`group relative rounded-2xl text-zinc-100 transition-transform duration-300 ${className}`}
-        {...rest}
+      />
+
+      {/* Illuminated perimeter bezel + luminous specular edge glow */}
+      <div
+        aria-hidden="true"
+        data-glass-skip=""
+        className="pointer-events-none absolute inset-0 z-20 rounded-[inherit] transition-opacity duration-200"
+        style={{
+          opacity: perimeterOpacity,
+          boxShadow: `inset 0 0 0 1px rgba(255,255,255,${(0.28 + extraGlow * 0.24).toFixed(2)}), inset 0 1px 0 0 rgba(255,255,255,${(0.62 + extraGlow * 0.3).toFixed(2)}), inset 0 0 ${Math.round(28 + extraGlow * 14)}px -12px ${rimAccent}${extraGlow > 0.35 ? '88' : '55'}, 0 0 0 1px ${rimAccent}${extraGlow > 0.35 ? '70' : '40'}, 0 0 ${Math.round(32 + extraGlow * 22)}px -10px ${rimAccent}${extraGlow > 0.35 ? '85' : '50'}`,
+        }}
+      />
+
+      {/* Clipped inner specular sheen + luminous top chromatic accent edge */}
+      <div
+        aria-hidden="true"
+        data-glass-skip=""
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[inherit]"
+        style={{ opacity: perimeterOpacity }}
       >
-        {/* Illuminated perimeter bezel + luminous specular edge glow */}
         <div
-          aria-hidden="true"
-          data-glass-skip=""
-          className="pointer-events-none absolute inset-0 z-20 rounded-[inherit] transition-opacity duration-300"
+          className="absolute top-0 right-5 left-5 h-[2px] opacity-85 transition-opacity duration-300 group-hover:opacity-100"
           style={{
-            boxShadow: `inset 0 0 0 1px rgba(255,255,255,0.28), inset 0 1px 0 0 rgba(255,255,255,0.62), inset 0 0 28px -12px ${rimAccent}55, 0 0 0 1px ${rimAccent}40, 0 0 32px -12px ${rimAccent}50`,
+            background: `linear-gradient(90deg, transparent 0%, ${rimAccent}CC 28%, rgba(255,255,255,0.92) 50%, ${rimAccent}CC 72%, transparent 100%)`,
+            boxShadow: `0 0 ${Math.round(14 + extraGlow * 10)}px 1px ${rimAccent}${extraGlow > 0.35 ? 'BB' : '80'}`,
           }}
         />
-
-        {/* Clipped inner specular sheen + luminous top chromatic accent edge */}
         <div
-          aria-hidden="true"
-          data-glass-skip=""
-          className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[inherit]"
-        >
-          <div
-            className="absolute top-0 right-5 left-5 h-[2px] opacity-85 transition-opacity duration-300 group-hover:opacity-100"
-            style={{
-              background: `linear-gradient(90deg, transparent 0%, ${rimAccent}CC 28%, rgba(255,255,255,0.92) 50%, ${rimAccent}CC 72%, transparent 100%)`,
-              boxShadow: `0 0 14px 1px ${rimAccent}80`,
-            }}
-          />
-          <div
-            className="absolute inset-x-0 top-0 h-28 opacity-75 transition-opacity duration-300 group-hover:opacity-100"
-            style={{
-              background: `linear-gradient(180deg, ${rimAccent}18 0%, rgba(255,255,255,0.04) 36%, transparent 100%)`,
-            }}
-          />
-        </div>
+          className="absolute inset-x-0 top-0 h-28 opacity-75 transition-opacity duration-300 group-hover:opacity-100"
+          style={{
+            background: `linear-gradient(180deg, ${rimAccent}18 0%, rgba(255,255,255,0.04) 36%, transparent 100%)`,
+          }}
+        />
+      </div>
 
-        {/* data-glass-skip keeps sibling panels from walking this card's inner DOM tree during backdrop capture */}
-        <div data-glass-skip="" className="relative z-10 flex h-full w-full flex-col">
-          {children}
-        </div>
-      </GlassCard>
+      {/* data-glass-skip keeps sibling panels from walking this card's inner DOM tree during backdrop capture */}
+      <div data-glass-skip="" className="relative z-10 flex h-full w-full flex-col">
+        {children}
+      </div>
     </div>
   )
-}
+})

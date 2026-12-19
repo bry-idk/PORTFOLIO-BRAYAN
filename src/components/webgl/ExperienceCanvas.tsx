@@ -21,11 +21,21 @@ import {
   FLUID_SIM_FRAGMENT_SHADER,
   FLUID_SIM_VERTEX_SHADER,
 } from '../../shaders/fluidSimulationShader'
-import { ProjectTheme } from '../../types/portfolio'
+import { PROJECTS_DATA } from '../../data/projectsData'
+import { ProjectId, ProjectTheme } from '../../types/portfolio'
 import { detectWebGLSupport, isLowPowerDevice } from '../../utils/webglSupport'
+import {
+  useDocumentVisible,
+  usePrefersReducedMotion,
+} from '../../utils/viewportEnv'
 import { WebGLErrorBoundary } from '../WebGLErrorBoundary'
+import {
+  createProjectWorld,
+  ProjectWorldInstance,
+} from './worlds'
 
 export interface ExperienceCanvasProps {
+  activeProjectId?: ProjectId | null
   activeTheme: ProjectTheme | null
   reducedMotion?: boolean
   heroFocus?: boolean
@@ -40,6 +50,7 @@ interface SharedInteractionRef {
   speed: number
   scrollProgress: number
   scrollVel: number
+  chapterProgress: number
 }
 
 interface SculptureSyncRef {
@@ -52,6 +63,7 @@ interface SculptureSyncRef {
 }
 
 interface SceneProps {
+  activeProjectId: ProjectId | null
   activeTheme: ProjectTheme | null
   interactionRef: React.MutableRefObject<SharedInteractionRef>
   sculptureSyncRef: React.MutableRefObject<SculptureSyncRef>
@@ -151,6 +163,7 @@ interface FluidPipeline {
 }
 
 const AtmospherePlane: React.FC<SceneProps> = ({
+  activeProjectId,
   activeTheme,
   interactionRef,
   reducedMotion,
@@ -161,6 +174,10 @@ const AtmospherePlane: React.FC<SceneProps> = ({
 }) => {
   const matRef = useRef<THREE.ShaderMaterial>(null)
   const pipelineRef = useRef<FluidPipeline | null>(null)
+  const prevProjectIdRef = useRef<ProjectId | null>(activeProjectId)
+  const transitionPulseRef = useRef(0)
+  const idleSecondsRef = useRef(0)
+  const fboFrameCountRef = useRef(0)
   const { gl, size } = useThree()
 
   const neutralFallbackTex = useMemo(() => {
@@ -190,6 +207,9 @@ const AtmospherePlane: React.FC<SceneProps> = ({
       uColorA: { value: DEFAULT_COLOR_A.clone() },
       uColorB: { value: DEFAULT_COLOR_B.clone() },
       uColorC: { value: DEFAULT_COLOR_C.clone() },
+      uBaseTint: { value: new THREE.Color(0, 0, 0) },
+      uSceneIntensity: { value: heroFocus ? 1.0 : 0.58 },
+      uTransitionPulse: { value: 0.0 },
       uFluidTex: { value: neutralFallbackTex as THREE.Texture },
       uHasFluid: { value: 0.0 },
     }),
@@ -291,12 +311,35 @@ const AtmospherePlane: React.FC<SceneProps> = ({
     }
   }, [size.width, size.height])
 
-  // Hoisted scratch objects: zero per-frame GC allocations
+  // Hoisted scratch objects updated only when activeTheme changes (zero per-frame RGB assignments)
   const targetA = useMemo(() => new THREE.Color(), [])
   const targetB = useMemo(() => new THREE.Color(), [])
   const targetC = useMemo(() => new THREE.Color(), [])
+  const targetTint = useMemo(() => new THREE.Color(0, 0, 0), [])
   const scratchMouse = useMemo(() => new THREE.Vector2(0.5, 0.5), [])
   const scratchVel = useMemo(() => new THREE.Vector2(0, 0), [])
+
+  useEffect(() => {
+    assignThemeColors(activeTheme, targetA, targetB, targetC)
+    if (activeTheme?.backdropTintRgb) {
+      targetTint.setRGB(
+        activeTheme.backdropTintRgb[0],
+        activeTheme.backdropTintRgb[1],
+        activeTheme.backdropTintRgb[2]
+      )
+    } else {
+      targetTint.setRGB(0, 0, 0)
+    }
+  }, [activeTheme, targetA, targetB, targetC, targetTint])
+
+  useEffect(() => {
+    if (prevProjectIdRef.current !== activeProjectId) {
+      prevProjectIdRef.current = activeProjectId
+      if (activeProjectId && !reducedMotion) {
+        transitionPulseRef.current = 0.62
+      }
+    }
+  }, [activeProjectId, reducedMotion])
 
   useFrame((state, delta) => {
     if (!matRef.current) return
@@ -332,42 +375,69 @@ const AtmospherePlane: React.FC<SceneProps> = ({
       0.1
     )
 
-    assignThemeColors(activeTheme, targetA, targetB, targetC)
-    u.uColorA.value.lerp(targetA, 0.045)
-    u.uColorB.value.lerp(targetB, 0.045)
-    u.uColorC.value.lerp(targetC, 0.045)
+    u.uColorA.value.lerp(targetA, 0.075)
+    u.uColorB.value.lerp(targetB, 0.075)
+    u.uColorC.value.lerp(targetC, 0.075)
+    u.uBaseTint.value.lerp(targetTint, 0.075)
 
-    // Step GPU ping-pong fluid simulation
+    const targetIntensity = heroFocus
+      ? 1.0
+      : activeTheme?.atmosphereIntensity ?? 0.58
+    u.uSceneIntensity.value = THREE.MathUtils.lerp(
+      u.uSceneIntensity.value,
+      targetIntensity,
+      0.075
+    )
+
+    transitionPulseRef.current *= Math.pow(0.08, rawDt)
+    u.uTransitionPulse.value = reducedMotion ? 0 : transitionPulseRef.current
+
+    // Step GPU ping-pong fluid simulation (drop to half-rate after 1.5s of stillness)
     const pipe = pipelineRef.current
     if (pipe && !reducedMotion) {
-      const readTarget = pipe.readIndex === 0 ? pipe.rtA : pipe.rtB
-      const writeTarget = pipe.readIndex === 0 ? pipe.rtB : pipe.rtA
-      const su = pipe.simMat.uniforms
+      const isIdle =
+        inter.speed < 0.003 &&
+        Math.abs(inter.scrollVel) < 0.003 &&
+        ambientPulse < 0.01 &&
+        transitionPulseRef.current < 0.02
+      idleSecondsRef.current = isIdle ? idleSecondsRef.current + rawDt : 0
+      fboFrameCountRef.current += 1
 
-      su.uPrevState.value = pipe.firstFrame
-        ? pipe.neutralTex
-        : readTarget.texture
-      su.uFirstFrame.value = pipe.firstFrame ? 1.0 : 0.0
-      su.uDelta.value = Math.max(rawDt, 0.004)
-      su.uTime.value = u.uTime.value
-      su.uMouse.value.copy(scratchMouse)
-      scratchVel.set(inter.mouseVelX, -inter.mouseVelY)
-      su.uMouseVel.value.copy(scratchVel)
-      su.uScrollVel.value = inter.scrollVel
-      su.uPulse.value = ambientPulse
-      su.uHeroFocus.value = u.uHeroFocus.value
+      const shouldStepFbo =
+        pipe.firstFrame ||
+        idleSecondsRef.current < 1.5 ||
+        (fboFrameCountRef.current & 1) === 0
 
-      const renderer = state.gl
-      const prevTarget = renderer.getRenderTarget()
-      renderer.setRenderTarget(writeTarget)
-      renderer.render(pipe.simScene, pipe.simCamera)
-      renderer.setRenderTarget(prevTarget)
+      if (shouldStepFbo) {
+        const readTarget = pipe.readIndex === 0 ? pipe.rtA : pipe.rtB
+        const writeTarget = pipe.readIndex === 0 ? pipe.rtB : pipe.rtA
+        const su = pipe.simMat.uniforms
 
-      // Swap ping-pong buffers
-      pipe.readIndex = pipe.readIndex === 0 ? 1 : 0
-      pipe.firstFrame = false
+        su.uPrevState.value = pipe.firstFrame
+          ? pipe.neutralTex
+          : readTarget.texture
+        su.uFirstFrame.value = pipe.firstFrame ? 1.0 : 0.0
+        su.uDelta.value = Math.max(rawDt, 0.004)
+        su.uTime.value = u.uTime.value
+        su.uMouse.value.copy(scratchMouse)
+        scratchVel.set(inter.mouseVelX, -inter.mouseVelY)
+        su.uMouseVel.value.copy(scratchVel)
+        su.uScrollVel.value = inter.scrollVel
+        su.uPulse.value = ambientPulse
+        su.uHeroFocus.value = u.uHeroFocus.value
 
-      u.uFluidTex.value = writeTarget.texture
+        const renderer = state.gl
+        const prevTarget = renderer.getRenderTarget()
+        renderer.setRenderTarget(writeTarget)
+        renderer.render(pipe.simScene, pipe.simCamera)
+        renderer.setRenderTarget(prevTarget)
+
+        // Swap ping-pong buffers
+        pipe.readIndex = pipe.readIndex === 0 ? 1 : 0
+        pipe.firstFrame = false
+
+        u.uFluidTex.value = writeTarget.texture
+      }
       u.uHasFluid.value = 1.0
     } else if (reducedMotion) {
       u.uHasFluid.value = 0.0
@@ -399,6 +469,7 @@ const AtmospherePlane: React.FC<SceneProps> = ({
 }
 
 const MemoryPrismSculpture: React.FC<SceneProps> = ({
+  activeProjectId,
   activeTheme,
   interactionRef,
   sculptureSyncRef,
@@ -421,11 +492,12 @@ const MemoryPrismSculpture: React.FC<SceneProps> = ({
   const ring3MatRef = useRef<THREE.ShaderMaterial>(null)
 
   const focusFactorRef = useRef(heroFocus ? 1.0 : 0.0)
+  const projectFadeRef = useRef(activeProjectId ? 0.0 : 1.0)
   const scrollPhaseRef = useRef(0)
   const { viewport } = useThree()
 
-  const icosaDetail = lowPower ? 12 : 18
-  const torusSegments = lowPower ? 72 : 128
+  const icosaDetail = lowPower ? 10 : 14
+  const torusSegments = lowPower ? 56 : 96
 
   const prismUniforms = useMemo(
     () => ({
@@ -515,11 +587,15 @@ const MemoryPrismSculpture: React.FC<SceneProps> = ({
     []
   )
 
-  // Hoisted scratch objects: zero per-frame allocations
+  // Hoisted scratch objects updated only when activeTheme changes
   const targetA = useMemo(() => new THREE.Color(), [])
   const targetB = useMemo(() => new THREE.Color(), [])
   const targetC = useMemo(() => new THREE.Color(), [])
   const scratchMouse = useMemo(() => new THREE.Vector2(0.5, 0.5), [])
+
+  useEffect(() => {
+    assignThemeColors(activeTheme, targetA, targetB, targetC)
+  }, [activeTheme, targetA, targetB, targetC])
 
   useFrame((_, delta) => {
     const rawDt = Math.min(delta, 0.05)
@@ -531,13 +607,26 @@ const MemoryPrismSculpture: React.FC<SceneProps> = ({
       heroFocus ? 1.0 : 0.0,
       0.055
     )
+    projectFadeRef.current = THREE.MathUtils.lerp(
+      projectFadeRef.current,
+      activeProjectId ? 0.0 : 1.0,
+      0.075
+    )
     const focus = focusFactorRef.current
+    const projectFade = projectFadeRef.current
+
+    if (groupRef.current) {
+      groupRef.current.visible = projectFade > 0.015
+    }
+    if (projectFade <= 0.015) {
+      sculptureSyncRef.current.focus = 0
+      return
+    }
 
     if (!reducedMotion) {
       scrollPhaseRef.current += scrollVel * rawDt * 2.2
     }
 
-    assignThemeColors(activeTheme, targetA, targetB, targetC)
     scratchMouse.set(mouseX, 1.0 - mouseY)
 
     // Outer optical liquid-obsidian & dichroic crystal shell
@@ -555,7 +644,7 @@ const MemoryPrismSculpture: React.FC<SceneProps> = ({
         reducedMotion ? 0 : ambientPulse,
         0.1
       )
-      u.uOpacity.value = THREE.MathUtils.lerp(0.2, 1.0, focus)
+      u.uOpacity.value = THREE.MathUtils.lerp(0.2, 1.0, focus) * projectFade
       u.uColorA.value.lerp(targetA, 0.05)
       u.uColorB.value.lerp(targetB, 0.05)
       u.uColorC.value.lerp(targetC, 0.05)
@@ -570,7 +659,7 @@ const MemoryPrismSculpture: React.FC<SceneProps> = ({
         reducedMotion ? 0 : ambientPulse,
         0.1
       )
-      u.uOpacity.value = THREE.MathUtils.lerp(0.14, 0.92, focus)
+      u.uOpacity.value = THREE.MathUtils.lerp(0.14, 0.92, focus) * projectFade
       u.uColorA.value.lerp(targetA, 0.05)
       u.uColorB.value.lerp(targetB, 0.05)
       u.uColorC.value.lerp(targetC, 0.05)
@@ -584,7 +673,7 @@ const MemoryPrismSculpture: React.FC<SceneProps> = ({
         reducedMotion ? 0 : ambientPulse,
         0.1
       )
-      u.uOpacity.value = THREE.MathUtils.lerp(0.08, 0.74, focus)
+      u.uOpacity.value = THREE.MathUtils.lerp(0.08, 0.74, focus) * projectFade
       u.uColorA.value.lerp(targetA, 0.05)
       u.uColorB.value.lerp(targetB, 0.05)
       u.uColorC.value.lerp(targetC, 0.05)
@@ -600,7 +689,7 @@ const MemoryPrismSculpture: React.FC<SceneProps> = ({
         reducedMotion ? 0 : ambientPulse,
         0.1
       )
-      u.uOpacity.value = THREE.MathUtils.lerp(0.1, 0.88, focus)
+      u.uOpacity.value = THREE.MathUtils.lerp(0.1, 0.88, focus) * projectFade
       u.uColorA.value.lerp(targetA, 0.05)
       u.uColorB.value.lerp(targetB, 0.05)
       u.uColorC.value.lerp(targetC, 0.05)
@@ -615,7 +704,7 @@ const MemoryPrismSculpture: React.FC<SceneProps> = ({
         reducedMotion ? 0 : ambientPulse,
         0.1
       )
-      u.uOpacity.value = THREE.MathUtils.lerp(0.08, 0.78, focus)
+      u.uOpacity.value = THREE.MathUtils.lerp(0.08, 0.78, focus) * projectFade
       u.uColorA.value.lerp(targetB, 0.05)
       u.uColorB.value.lerp(targetA, 0.05)
       u.uColorC.value.lerp(targetC, 0.05)
@@ -630,7 +719,7 @@ const MemoryPrismSculpture: React.FC<SceneProps> = ({
         reducedMotion ? 0 : ambientPulse,
         0.1
       )
-      u.uOpacity.value = THREE.MathUtils.lerp(0.05, 0.56, focus)
+      u.uOpacity.value = THREE.MathUtils.lerp(0.05, 0.56, focus) * projectFade
       u.uColorA.value.lerp(targetA, 0.05)
       u.uColorB.value.lerp(targetC, 0.05)
       u.uColorC.value.lerp(targetB, 0.05)
@@ -688,7 +777,7 @@ const MemoryPrismSculpture: React.FC<SceneProps> = ({
       sync.y = groupRef.current.position.y
       sync.z = groupRef.current.position.z
       sync.scale = finalScale
-      sync.focus = focus
+      sync.focus = focus * projectFade
       sync.scrollPhase = scrollPhaseRef.current
     }
 
@@ -815,6 +904,7 @@ function deterministicHash(seed: number): number {
 }
 
 const SpatialParticles: React.FC<SceneProps> = ({
+  activeProjectId,
   activeTheme,
   interactionRef,
   sculptureSyncRef,
@@ -824,13 +914,14 @@ const SpatialParticles: React.FC<SceneProps> = ({
   lowPower,
 }) => {
   const motesMatRef = useRef<THREE.ShaderMaterial>(null)
+  const embersPointsRef = useRef<THREE.Points>(null)
   const embersMatRef = useRef<THREE.ShaderMaterial>(null)
   const bokehMatRef = useRef<THREE.ShaderMaterial>(null)
   const { gl } = useThree()
 
-  // Tier 1: Curl-Noise Micro-Motes & Starlight Sparks (1300 desktop / 480 low-power)
+  // Tier 1: Curl-Noise Micro-Motes & Starlight Sparks (900 desktop / 360 low-power)
   const tier1Data = useMemo(() => {
-    const count = lowPower ? 480 : 1300
+    const count = lowPower ? 360 : 900
     const positions = new Float32Array(count * 3)
     const scales = new Float32Array(count)
     const phases = new Float32Array(count)
@@ -858,9 +949,9 @@ const SpatialParticles: React.FC<SceneProps> = ({
     return { positions, scales, phases, randoms }
   }, [lowPower])
 
-  // Tier 2: Orbital Sculpture Embers (340 desktop / 140 low-power)
+  // Tier 2: Orbital Sculpture Embers (240 desktop / 100 low-power)
   const tier2Data = useMemo(() => {
-    const count = lowPower ? 140 : 340
+    const count = lowPower ? 100 : 240
     const positions = new Float32Array(count * 3)
     const scales = new Float32Array(count)
     const phases = new Float32Array(count)
@@ -888,9 +979,9 @@ const SpatialParticles: React.FC<SceneProps> = ({
     return { positions, scales, phases, randoms }
   }, [lowPower])
 
-  // Tier 3: Cinematic Optical Bokeh Orbs (46 desktop / 24 low-power)
+  // Tier 3: Cinematic Optical Bokeh Orbs (34 desktop / 18 low-power)
   const tier3Data = useMemo(() => {
-    const count = lowPower ? 24 : 46
+    const count = lowPower ? 18 : 34
     const positions = new Float32Array(count * 3)
     const scales = new Float32Array(count)
     const phases = new Float32Array(count)
@@ -930,6 +1021,7 @@ const SpatialParticles: React.FC<SceneProps> = ({
       uScroll: { value: 0 },
       uPixelRatio: { value: cappedPixelRatio },
       uOpacity: { value: heroFocus ? 1.0 : 0.80 },
+      uParticleMood: { value: activeTheme?.particleMood ?? 0 },
       uColorA: { value: DEFAULT_COLOR_A.clone() },
       uColorB: { value: DEFAULT_COLOR_B.clone() },
       uColorC: { value: DEFAULT_COLOR_C.clone() },
@@ -970,11 +1062,15 @@ const SpatialParticles: React.FC<SceneProps> = ({
     [cappedPixelRatio]
   )
 
-  // Hoisted scratch objects: zero per-frame allocations
+  // Hoisted scratch objects updated only when activeTheme changes
   const targetA = useMemo(() => new THREE.Color(), [])
   const targetB = useMemo(() => new THREE.Color(), [])
   const targetC = useMemo(() => new THREE.Color(), [])
   const scratchMouse = useMemo(() => new THREE.Vector2(0.5, 0.5), [])
+
+  useEffect(() => {
+    assignThemeColors(activeTheme, targetA, targetB, targetC)
+  }, [activeTheme, targetA, targetB, targetC])
 
   useFrame((_, delta) => {
     const dt = reducedMotion ? 0 : Math.min(delta, 0.05)
@@ -982,7 +1078,6 @@ const SpatialParticles: React.FC<SceneProps> = ({
     const sync = sculptureSyncRef.current
 
     scratchMouse.set(inter.mouseX, 1.0 - inter.mouseY)
-    assignThemeColors(activeTheme, targetA, targetB, targetC)
 
     // Tier 1: Curl-noise micro-motes & starlight sparks
     if (motesMatRef.current) {
@@ -1001,16 +1096,21 @@ const SpatialParticles: React.FC<SceneProps> = ({
       )
       u.uOpacity.value = THREE.MathUtils.lerp(
         u.uOpacity.value,
-        heroFocus ? 1.0 : 0.80,
+        heroFocus ? 1.0 : activeProjectId ? 0.92 : 0.78,
         0.05
       )
-      u.uColorA.value.lerp(targetA, 0.04)
-      u.uColorB.value.lerp(targetB, 0.04)
-      u.uColorC.value.lerp(targetC, 0.04)
+      u.uParticleMood.value = activeTheme?.particleMood ?? 0
+      u.uColorA.value.lerp(targetA, 0.075)
+      u.uColorB.value.lerp(targetB, 0.075)
+      u.uColorC.value.lerp(targetC, 0.075)
     }
 
-    // Tier 2: Orbital sculpture embers synchronized to live sculpture transform
-    if (embersMatRef.current) {
+    // Tier 2: Orbital sculpture embers synchronized to live Hero sculpture transform (culled when Hero faded out)
+    const embersVisible = sync.focus > 0.02
+    if (embersPointsRef.current) {
+      embersPointsRef.current.visible = embersVisible
+    }
+    if (embersVisible && embersMatRef.current) {
       const u = embersMatRef.current.uniforms
       u.uTime.value += dt
       u.uScrollPhase.value = sync.scrollPhase
@@ -1021,7 +1121,7 @@ const SpatialParticles: React.FC<SceneProps> = ({
       )
       u.uSculpturePos.value.set(sync.x, sync.y, sync.z)
       u.uSculptureScale.value = sync.scale
-      u.uOpacity.value = THREE.MathUtils.lerp(0.18, 0.98, sync.focus)
+      u.uOpacity.value = sync.focus * 0.98
       u.uColorA.value.lerp(targetA, 0.045)
       u.uColorB.value.lerp(targetB, 0.045)
       u.uColorC.value.lerp(targetC, 0.045)
@@ -1113,7 +1213,7 @@ const SpatialParticles: React.FC<SceneProps> = ({
       </points>
 
       {/* Tier 2: Orbital Sculpture Embers */}
-      <points frustumCulled={false} renderOrder={3}>
+      <points ref={embersPointsRef} frustumCulled={false} renderOrder={3}>
         <bufferGeometry key={lowPower ? 'embers-low' : 'embers-high'}>
           <bufferAttribute
             attach="attributes-position"
@@ -1144,6 +1244,166 @@ const SpatialParticles: React.FC<SceneProps> = ({
       </points>
     </group>
   )
+}
+
+const ProjectWorldsStage: React.FC<SceneProps> = ({
+  activeProjectId,
+  interactionRef,
+  reducedMotion,
+  lowPower,
+  contextRestoredTick,
+}) => {
+  const { viewport } = useThree()
+  const stageGroupRef = useRef<THREE.Group>(null)
+  const worldsCacheRef = useRef<Map<ProjectId, ProjectWorldInstance>>(new Map())
+
+  const currentIdRef = useRef<ProjectId | null>(null)
+  const currentRevealRef = useRef(0)
+  const exitingIdRef = useRef<ProjectId | null>(null)
+  const exitingRevealRef = useRef(0)
+  const elapsedRef = useRef(0)
+
+  // Clear cached worlds on unmount or WebGL context recovery
+  useEffect(() => {
+    const cache = worldsCacheRef.current
+    const stageGroup = stageGroupRef.current
+    return () => {
+      for (const world of cache.values()) {
+        if (stageGroup && world.root.parent === stageGroup) {
+          stageGroup.remove(world.root)
+        }
+        world.dispose()
+      }
+      cache.clear()
+      currentIdRef.current = null
+      exitingIdRef.current = null
+      currentRevealRef.current = 0
+      exitingRevealRef.current = 0
+    }
+  }, [contextRestoredTick])
+
+  // Lazy-instantiate and trigger crossfade whenever activeProjectId changes
+  useEffect(() => {
+    const prevId = currentIdRef.current
+    if (prevId === activeProjectId) return
+
+    if (prevId) {
+      if (exitingIdRef.current && exitingIdRef.current !== prevId) {
+        const oldExiting = worldsCacheRef.current.get(exitingIdRef.current)
+        oldExiting?.setActive(false)
+      }
+      exitingIdRef.current = prevId
+      exitingRevealRef.current = currentRevealRef.current
+    }
+
+    currentIdRef.current = activeProjectId
+    if (!activeProjectId) {
+      currentRevealRef.current = 0
+      return
+    }
+
+    let world = worldsCacheRef.current.get(activeProjectId)
+    if (!world) {
+      world = createProjectWorld(activeProjectId, lowPower)
+      worldsCacheRef.current.set(activeProjectId, world)
+      stageGroupRef.current?.add(world.root)
+    }
+
+    if (exitingIdRef.current === activeProjectId) {
+      currentRevealRef.current = exitingRevealRef.current
+      exitingIdRef.current = null
+      exitingRevealRef.current = 0
+    } else {
+      currentRevealRef.current = 0
+    }
+    world.setActive(true)
+  }, [activeProjectId, lowPower])
+
+  useFrame((_, delta) => {
+    const rawDt = Math.min(delta, 0.05)
+    const dt = reducedMotion ? 0 : rawDt
+    elapsedRef.current += dt
+
+    const inter = interactionRef.current
+    const headerStage =
+      1.0 - THREE.MathUtils.smoothstep(inter.chapterProgress, 0.0, 0.24)
+    const isMobile = viewport.width < 6.2
+    const wingOffset = isMobile
+      ? viewport.width * 0.56
+      : Math.max(3.65, viewport.width * 0.492)
+    const rootZ = isMobile ? -1.15 : -0.45
+
+    const unclampedDt = Math.min(delta, 0.12)
+    const exitStep = unclampedDt / 0.36
+    const enterStep = Math.min(delta, 0.1) / 0.55
+
+    // Update exiting world smoothly toward 0 (sliding wings swiftly off-screen)
+    const exitingId = exitingIdRef.current
+    if (exitingId) {
+      const exitingWorld = worldsCacheRef.current.get(exitingId)
+      if (exitingWorld) {
+        exitingRevealRef.current = Math.max(0, exitingRevealRef.current - exitStep)
+        const rev = exitingRevealRef.current
+        if (rev <= 0.001) {
+          exitingWorld.setActive(false)
+          exitingIdRef.current = null
+          exitingRevealRef.current = 0
+        } else {
+          exitingWorld.root.position.set(0, 0, rootZ - (1 - rev) * 0.85)
+          exitingWorld.root.rotation.set(0, 0, 0)
+          exitingWorld.root.scale.setScalar(1)
+          exitingWorld.update({
+            dt,
+            elapsed: elapsedRef.current,
+            reveal: rev,
+            chapterProgress: inter.chapterProgress,
+            headerStage,
+            wingOffset,
+            isMobile,
+            mouseX: inter.mouseX,
+            mouseY: inter.mouseY,
+            lowPower,
+            reducedMotion,
+          })
+        }
+      } else {
+        exitingIdRef.current = null
+      }
+    }
+
+    // Update active world anchored at center z while left/right wings frame the screen edges
+    const currentId = currentIdRef.current
+    if (currentId) {
+      const world = worldsCacheRef.current.get(currentId)
+      if (world) {
+        if (currentRevealRef.current < 1) {
+          currentRevealRef.current = Math.min(1, currentRevealRef.current + enterStep)
+        }
+        const rev = currentRevealRef.current
+        const root = world.root
+
+        root.position.set(0, 0, rootZ)
+        root.rotation.set(0, 0, 0)
+        root.scale.setScalar(1)
+
+        world.update({
+          dt,
+          elapsed: elapsedRef.current,
+          reveal: rev,
+          chapterProgress: inter.chapterProgress,
+          headerStage,
+          wingOffset,
+          isMobile,
+          mouseX: inter.mouseX,
+          mouseY: inter.mouseY,
+          lowPower,
+          reducedMotion,
+        })
+      }
+    }
+  })
+
+  return <group ref={stageGroupRef} />
 }
 
 const CSSFallbackBackdrop: React.FC<{ activeTheme: ProjectTheme | null }> = ({
@@ -1179,7 +1439,8 @@ const CSSFallbackBackdrop: React.FC<{ activeTheme: ProjectTheme | null }> = ({
   )
 }
 
-export const ExperienceCanvas: React.FC<ExperienceCanvasProps> = ({
+export const ExperienceCanvas: React.FC<ExperienceCanvasProps> = React.memo(({
+  activeProjectId = null,
   activeTheme,
   reducedMotion,
   heroFocus = true,
@@ -1187,13 +1448,38 @@ export const ExperienceCanvas: React.FC<ExperienceCanvasProps> = ({
 }) => {
   const [webglReady, setWebglReady] = useState(false)
   const [lowPower, setLowPower] = useState(false)
-  const [systemReducedMotion, setSystemReducedMotion] = useState(false)
-  const [isDocumentHidden, setIsDocumentHidden] = useState(false)
+  const systemReducedMotion = usePrefersReducedMotion()
+  const isDocumentHidden = !useDocumentVisible()
   const [contextLost, setContextLost] = useState(false)
   const [contextRestoredTick, setContextRestoredTick] = useState(0)
   const [canvasElement, setCanvasElement] = useState<HTMLCanvasElement | null>(
     null
   )
+
+  const activeProjectIdRef = useRef<ProjectId | null>(activeProjectId)
+  const cachedProjectBoundsRef = useRef<
+    Map<ProjectId, { top: number; height: number }>
+  >(new Map())
+  const cachedViewportHeightRef = useRef<number>(
+    typeof window === 'undefined' ? 900 : Math.max(window.innerHeight, 1)
+  )
+
+  useEffect(() => {
+    activeProjectIdRef.current = activeProjectId
+    if (typeof window === 'undefined') return
+    if (!activeProjectId) {
+      interactionRef.current.chapterProgress = 0
+      return
+    }
+    const match = cachedProjectBoundsRef.current.get(activeProjectId)
+    if (match) {
+      const focalTop = window.scrollY + cachedViewportHeightRef.current * 0.35
+      interactionRef.current.chapterProgress = Math.max(
+        0,
+        Math.min(1, (focalTop - match.top) / match.height)
+      )
+    }
+  }, [activeProjectId])
 
   const interactionRef = useRef<SharedInteractionRef>({
     mouseX: 0.5,
@@ -1203,6 +1489,7 @@ export const ExperienceCanvas: React.FC<ExperienceCanvasProps> = ({
     speed: 0,
     scrollProgress: 0,
     scrollVel: 0,
+    chapterProgress: 0,
   })
 
   const sculptureSyncRef = useRef<SculptureSyncRef>({
@@ -1217,31 +1504,6 @@ export const ExperienceCanvas: React.FC<ExperienceCanvasProps> = ({
   useEffect(() => {
     setWebglReady(detectWebGLSupport())
     setLowPower(isLowPowerDevice())
-
-    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-      const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
-      setSystemReducedMotion(mq.matches)
-      const onChange = (e: MediaQueryListEvent) =>
-        setSystemReducedMotion(e.matches)
-      if (typeof mq.addEventListener === 'function') {
-        mq.addEventListener('change', onChange)
-        return () => mq.removeEventListener('change', onChange)
-      }
-    }
-    return undefined
-  }, [])
-
-  // Pause rendering when browser tab is hidden to save GPU/battery
-  useEffect(() => {
-    if (typeof document === 'undefined') return
-    const onVisibilityChange = () => {
-      setIsDocumentHidden(document.hidden)
-    }
-    onVisibilityChange()
-    document.addEventListener('visibilitychange', onVisibilityChange)
-    return () => {
-      document.removeEventListener('visibilitychange', onVisibilityChange)
-    }
   }, [])
 
   // WebGL context lost / restored recovery handlers
@@ -1283,10 +1545,22 @@ export const ExperienceCanvas: React.FC<ExperienceCanvasProps> = ({
     )
 
     const refreshMaxScroll = () => {
+      cachedViewportHeightRef.current = Math.max(window.innerHeight, 1)
       cachedMaxScroll = Math.max(
-        document.documentElement.scrollHeight - window.innerHeight,
+        document.documentElement.scrollHeight - cachedViewportHeightRef.current,
         1
       )
+      const nextMap = new Map<ProjectId, { top: number; height: number }>()
+      for (const p of PROJECTS_DATA) {
+        const el = document.getElementById(`project-${p.slug}`)
+        if (!el) continue
+        const rect = el.getBoundingClientRect()
+        nextMap.set(p.id, {
+          top: rect.top + window.scrollY,
+          height: Math.max(rect.height, 1),
+        })
+      }
+      cachedProjectBoundsRef.current = nextMap
     }
 
     const updatePointer = (clientX: number, clientY: number) => {
@@ -1321,7 +1595,8 @@ export const ExperienceCanvas: React.FC<ExperienceCanvasProps> = ({
 
     const onScroll = () => {
       const currentY = window.scrollY
-      const dy = (currentY - lastScrollY) / Math.max(window.innerHeight, 1)
+      const vh = cachedViewportHeightRef.current
+      const dy = (currentY - lastScrollY) / vh
       lastScrollY = currentY
 
       const inter = interactionRef.current
@@ -1333,11 +1608,34 @@ export const ExperienceCanvas: React.FC<ExperienceCanvasProps> = ({
         -2.2,
         Math.min(2.2, inter.scrollVel * 0.45 + dy * 5.5)
       )
+
+      const curId = activeProjectIdRef.current
+      if (curId) {
+        const match = cachedProjectBoundsRef.current.get(curId)
+        if (match) {
+          const focalTop = currentY + vh * 0.35
+          inter.chapterProgress = Math.max(
+            0,
+            Math.min(1, (focalTop - match.top) / match.height)
+          )
+        }
+      } else {
+        inter.chapterProgress = 0
+      }
+    }
+
+    let resizeTimer = 0
+    const debouncedRefreshMaxScroll = () => {
+      if (resizeTimer) window.clearTimeout(resizeTimer)
+      resizeTimer = window.setTimeout(() => {
+        resizeTimer = 0
+        refreshMaxScroll()
+      }, 120)
     }
 
     let resizeObserver: ResizeObserver | null = null
     if (typeof ResizeObserver !== 'undefined') {
-      resizeObserver = new ResizeObserver(refreshMaxScroll)
+      resizeObserver = new ResizeObserver(debouncedRefreshMaxScroll)
       resizeObserver.observe(document.documentElement)
     }
 
@@ -1345,15 +1643,17 @@ export const ExperienceCanvas: React.FC<ExperienceCanvasProps> = ({
     window.addEventListener('touchstart', onTouchStart, { passive: true })
     window.addEventListener('touchmove', onTouchMove, { passive: true })
     window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', refreshMaxScroll, { passive: true })
+    window.addEventListener('resize', debouncedRefreshMaxScroll, { passive: true })
+    refreshMaxScroll()
     onScroll()
 
     return () => {
+      if (resizeTimer) window.clearTimeout(resizeTimer)
       window.removeEventListener('mousemove', onMouseMove)
       window.removeEventListener('touchstart', onTouchStart)
       window.removeEventListener('touchmove', onTouchMove)
       window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', refreshMaxScroll)
+      window.removeEventListener('resize', debouncedRefreshMaxScroll)
       resizeObserver?.disconnect()
     }
   }, [])
@@ -1382,7 +1682,7 @@ export const ExperienceCanvas: React.FC<ExperienceCanvasProps> = ({
       >
         <Canvas
           frameloop={isDocumentHidden ? 'never' : 'always'}
-          dpr={lowPower ? [1, 1.15] : [1, 1.5]}
+          dpr={lowPower ? 1 : [1, 2]}
           camera={{ position: [0, 0, 5.8], fov: 46 }}
           gl={{
             antialias: !lowPower,
@@ -1393,6 +1693,7 @@ export const ExperienceCanvas: React.FC<ExperienceCanvasProps> = ({
           onCreated={handleCanvasCreated}
         >
           <AtmospherePlane
+            activeProjectId={activeProjectId}
             activeTheme={activeTheme}
             interactionRef={interactionRef}
             sculptureSyncRef={sculptureSyncRef}
@@ -1403,6 +1704,18 @@ export const ExperienceCanvas: React.FC<ExperienceCanvasProps> = ({
             contextRestoredTick={contextRestoredTick}
           />
           <MemoryPrismSculpture
+            activeProjectId={activeProjectId}
+            activeTheme={activeTheme}
+            interactionRef={interactionRef}
+            sculptureSyncRef={sculptureSyncRef}
+            reducedMotion={effectiveReducedMotion}
+            heroFocus={heroFocus}
+            ambientPulse={ambientPulse}
+            lowPower={lowPower}
+            contextRestoredTick={contextRestoredTick}
+          />
+          <ProjectWorldsStage
+            activeProjectId={activeProjectId}
             activeTheme={activeTheme}
             interactionRef={interactionRef}
             sculptureSyncRef={sculptureSyncRef}
@@ -1413,6 +1726,7 @@ export const ExperienceCanvas: React.FC<ExperienceCanvasProps> = ({
             contextRestoredTick={contextRestoredTick}
           />
           <SpatialParticles
+            activeProjectId={activeProjectId}
             activeTheme={activeTheme}
             interactionRef={interactionRef}
             sculptureSyncRef={sculptureSyncRef}
@@ -1427,4 +1741,4 @@ export const ExperienceCanvas: React.FC<ExperienceCanvasProps> = ({
       </div>
     </WebGLErrorBoundary>
   )
-}
+})

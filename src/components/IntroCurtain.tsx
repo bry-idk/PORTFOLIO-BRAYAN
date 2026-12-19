@@ -75,7 +75,7 @@ export const IntroCurtain: React.FC<IntroCurtainProps> = ({
         style={{ opacity: isLifting ? 0 : 1 }}
       >
         <span>BM // ARCHIVE 2026</span>
-        <span>06°15&apos;N 75°34&apos;W</span>
+        <span>MEDELLÍN · CO</span>
       </div>
 
       {/* Center hairline sweep + minimal studio glyph */}

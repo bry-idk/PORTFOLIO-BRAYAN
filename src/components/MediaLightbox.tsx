@@ -36,6 +36,11 @@ export const MediaLightbox: React.FC<MediaLightboxProps> = ({
     setZoomed(false)
   }, [activeIndex, isOpen])
 
+  // Trim stale DOM refs when gallery items length shrinks
+  useEffect(() => {
+    thumbRefs.current.length = items.length
+  }, [items.length])
+
   // Focus management: focus close button on open, trap Tab, restore focus on close
   useEffect(() => {
     if (!isOpen) return
@@ -157,19 +162,11 @@ export const MediaLightbox: React.FC<MediaLightboxProps> = ({
             className="relative z-20 flex w-full max-w-6xl items-center justify-between gap-3"
           >
             <div className="flex items-center gap-2.5 font-mono text-xs text-zinc-400">
-              {activeItem.pdfPageRef && (
-                <span
-                  className="rounded-md border px-2 py-0.5 text-[11px] font-semibold"
-                  style={{
-                    borderColor: `${accentHex}55`,
-                    backgroundColor: `${accentHex}18`,
-                    color: accentHex,
-                  }}
-                >
-                  {activeItem.pdfPageRef}
-                </span>
-              )}
-              <span className="font-mono text-xs font-medium text-zinc-200">
+              <span
+                aria-live="polite"
+                aria-atomic="true"
+                className="font-mono text-xs font-medium text-zinc-200"
+              >
                 {activeIndex + 1} / {items.length}
               </span>
             </div>

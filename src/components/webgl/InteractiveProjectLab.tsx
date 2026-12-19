@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import {
   getLabFragmentShader,
@@ -9,6 +9,7 @@ import { playHoverTick, playLaneNote } from '../../utils/synthAudio'
 import { mediaUrl } from '../../utils/mediaUrl'
 import { detectWebGLSupport, isLowPowerDevice } from '../../utils/webglSupport'
 import { LiquidGlassPanel } from '../LiquidGlassPanel'
+import { PanelTitle } from '../PanelTitle'
 
 export interface InteractiveProjectLabProps {
   project: ProjectData
@@ -32,16 +33,8 @@ const LAB_TEXTURES: Record<
 > = {
   palenque: [
     {
-      label: { en: 'Main Hall', es: 'Salón Principal' },
-      src: '/media/projects/palenque/hero-hall.webp',
-    },
-    {
       label: { en: 'Sunlit Canopy', es: 'Bosque Dorado' },
       src: '/media/projects/palenque/forest-sunlit.webp',
-    },
-    {
-      label: { en: 'Night Forest', es: 'Bosque Nocturno' },
-      src: '/media/projects/palenque/gallery-night-forest.webp',
     },
   ],
   kane: [
@@ -49,33 +42,17 @@ const LAB_TEXTURES: Record<
       label: { en: 'Sakura & Geisha', es: 'Sakura y Geisha' },
       src: '/media/projects/kane-no-hibiki/facade-sakura-geisha.webp',
     },
-    {
-      label: { en: 'Koi Waves', es: 'Olas y Koi' },
-      src: '/media/projects/kane-no-hibiki/facade-koi.webp',
-    },
-    {
-      label: { en: 'Dragon & Scroll', es: 'Dragón y Pergamino' },
-      src: '/media/projects/kane-no-hibiki/facade-dragon-purple.webp',
-    },
   ],
   sogno: [
     {
       label: { en: 'AR LiDAR Room', es: 'Maqueta LiDAR AR' },
       src: '/media/projects/sogno/ar-room-surface.webp',
     },
-    {
-      label: { en: 'Editorial Cover', es: 'Portada Editorial' },
-      src: '/media/projects/sogno/portada-alterna.webp',
-    },
   ],
   notas: [
     {
       label: { en: '4-Lane Track', es: 'Pista 4 Carriles' },
       src: '/media/projects/notas-y-colores/lane-runner.webp',
-    },
-    {
-      label: { en: 'Sunset Avenue', es: 'Avenida Atardecer' },
-      src: '/media/projects/notas-y-colores/town-sunset.webp',
     },
   ],
   tadc2: [
@@ -106,8 +83,8 @@ const LAB_TEXTURES: Record<
       src: '/media/projects/reminiscencia/gravity-room.webp',
     },
     {
-      label: { en: 'CRT Cover', es: 'Portada CRT' },
-      src: '/media/projects/reminiscencia/portada.webp',
+      label: { en: 'Nocturne Poster', es: 'Póster Nocturno' },
+      src: '/media/projects/reminiscencia/poster-nocturne.webp',
     },
   ],
   vestigio: [
@@ -115,28 +92,7 @@ const LAB_TEXTURES: Record<
       label: { en: 'Sacred Vessel', es: 'Vasija Sagrada' },
       src: '/media/projects/vestigio/portada.webp',
     },
-    {
-      label: { en: 'Exhibition Wall', es: 'Muro de Exhibición' },
-      src: '/media/projects/vestigio/exhibition-wall.webp',
-    },
   ],
-}
-
-const NOTAS_LANES = [
-  { key: 'D', label: 'DO / C4', color: '#4ADE80' },
-  { key: 'F', label: 'MI / E4', color: '#EC4899' },
-  { key: 'J', label: 'SOL / G4', color: '#FACC15' },
-  { key: 'K', label: 'DO5 / C5', color: '#22D3EE' },
-]
-
-const MODE_TELEMETRY: Record<ProjectData['theme']['labMode'], string> = {
-  palenque: 'OCCL · GODRAYS',
-  kane: 'OSC · SONAR',
-  sogno: 'LIDAR · 3X3',
-  notas: 'SYNTH · 4CH',
-  tadc2: 'CRT · SYNC',
-  reminiscencia: 'VHS · ECHO',
-  vestigio: 'LATHE · PBR',
 }
 
 const CROSSFADE_MS = 350
@@ -155,6 +111,8 @@ interface LabWebGLRuntime {
     uMode: { value: number }
     uParamA: { value: number }
     uBeatLanes: { value: THREE.Vector4 }
+    uSognoPulse: { value: number }
+    uTadcPulse: { value: number }
   }
   loader: THREE.TextureLoader
   currentTexture: THREE.Texture | null
@@ -178,8 +136,7 @@ export const InteractiveProjectLab: React.FC<InteractiveProjectLabProps> = ({
   const runtimeRef = useRef<LabWebGLRuntime | null>(null)
   const loadTokenRef = useRef(0)
   const lastKaneSyncMsRef = useRef(0)
-  const lastNoteHitMsRef = useRef(0)
-  const laneTimersRef = useRef<Array<number | null>>([null, null, null, null])
+  const lastDraggedLaneRef = useRef<number | null>(null)
 
   const [inView, setInView] = useState(false)
   const [webglOk] = useState(() => detectWebGLSupport())
@@ -193,31 +150,19 @@ export const InteractiveProjectLab: React.FC<InteractiveProjectLabProps> = ({
 
   // Interactive parameters per project mode
   const [paramA, setParamA] = useState(defaultParamA)
-  const [activeLanes, setActiveLanes] = useState<
-    [number, number, number, number]
-  >([0, 0, 0, 0])
-  const [lastTriggerLabel, setLastTriggerLabel] = useState<string>('')
-  const [comboStreak, setComboStreak] = useState(0)
 
   const stateRef = useRef({
     mouseX: 0.5,
     mouseY: 0.5,
     paramA: defaultParamA,
+    sognoPulseAge: -1,
+    tadcPulseAge: -1,
     lanes: new THREE.Vector4(0, 0, 0, 0),
   })
 
   useEffect(() => {
     stateRef.current.paramA = paramA
   }, [paramA])
-
-  // Clear pending pad highlight timers on unmount
-  useEffect(() => {
-    return () => {
-      laneTimersRef.current.forEach((timer) => {
-        if (timer !== null) window.clearTimeout(timer)
-      })
-    }
-  }, [])
 
   // IntersectionObserver to mount WebGL only when near viewport (conserves GPU contexts)
   useEffect(() => {
@@ -245,65 +190,7 @@ export const InteractiveProjectLab: React.FC<InteractiveProjectLabProps> = ({
     if (laneIndex === 1) vec.y = 1.0
     if (laneIndex === 2) vec.z = 1.0
     if (laneIndex === 3) vec.w = 1.0
-
-    const nowMs =
-      typeof performance !== 'undefined' ? performance.now() : Date.now()
-    const withinComboWindow = nowMs - lastNoteHitMsRef.current < 1800
-    lastNoteHitMsRef.current = nowMs
-    setComboStreak((prev) => (withinComboWindow ? prev + 1 : 1))
-
-    setActiveLanes((prev) => {
-      const next: [number, number, number, number] = [...prev] as [
-        number,
-        number,
-        number,
-        number,
-      ]
-      next[laneIndex] = 1
-      return next
-    })
-    setLastTriggerLabel(
-      `${NOTAS_LANES[laneIndex].key} · ${NOTAS_LANES[laneIndex].label}`
-    )
-
-    const existingTimer = laneTimersRef.current[laneIndex]
-    if (existingTimer !== null) {
-      window.clearTimeout(existingTimer)
-    }
-    laneTimersRef.current[laneIndex] = window.setTimeout(() => {
-      laneTimersRef.current[laneIndex] = null
-      setActiveLanes((prev) => {
-        const next: [number, number, number, number] = [...prev] as [
-          number,
-          number,
-          number,
-          number,
-        ]
-        next[laneIndex] = 0
-        return next
-      })
-    }, 180)
   }, [])
-
-  // Keyboard support for Notas y Colores when lab is in view
-  useEffect(() => {
-    if (mode !== 'notas' || !inView) return
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement
-      ) {
-        return
-      }
-      const k = e.key.toLowerCase()
-      if (k === 'd') triggerBeatLane(0)
-      if (k === 'f') triggerBeatLane(1)
-      if (k === 'j') triggerBeatLane(2)
-      if (k === 'k') triggerBeatLane(3)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [mode, inView, triggerBeatLane])
 
   const activeTextureSrc = presets[presetIdx]?.src || presets[0].src
   const resolvedTextureSrc = mediaUrl(activeTextureSrc)
@@ -323,13 +210,14 @@ export const InteractiveProjectLab: React.FC<InteractiveProjectLabProps> = ({
         antialias: !lowPower,
         alpha: false,
         powerPreference: lowPower ? 'default' : 'high-performance',
+        preserveDrawingBuffer: true,
       })
     } catch {
       return
     }
 
     renderer.setPixelRatio(
-      Math.min(window.devicePixelRatio || 1, lowPower ? 1.25 : 2)
+      Math.min(window.devicePixelRatio || 1, lowPower ? 0.85 : 1.15)
     )
     const width = Math.max(host.clientWidth, 320)
     const height = Math.max(host.clientHeight, 220)
@@ -356,6 +244,8 @@ export const InteractiveProjectLab: React.FC<InteractiveProjectLabProps> = ({
       uMode: { value: MODE_INDEX[mode] },
       uParamA: { value: stateRef.current.paramA },
       uBeatLanes: { value: new THREE.Vector4(0, 0, 0, 0) },
+      uSognoPulse: { value: -1 },
+      uTadcPulse: { value: 0 },
     }
 
     const geometry = new THREE.PlaneGeometry(2, 2)
@@ -385,8 +275,9 @@ export const InteractiveProjectLab: React.FC<InteractiveProjectLabProps> = ({
     const prevMouse = new THREE.Vector2(0.5, 0.5)
     const instantVel = new THREE.Vector2(0, 0)
     const clock = new THREE.Clock()
+    let lastRenderMs = 0
 
-    const renderLoop = () => {
+    const renderLoop = (nowMs: number = performance.now()) => {
       if (runtime.disposed || !renderer || paused || lost) {
         rafId = 0
         return
@@ -395,6 +286,25 @@ export const InteractiveProjectLab: React.FC<InteractiveProjectLabProps> = ({
       const dt = Math.min(clock.getDelta(), 0.05)
       const safeDt = Math.max(dt, 0.008)
       uniforms.uTime.value += dt
+
+      if (mode === 'sogno' && stateRef.current.sognoPulseAge >= 0) {
+        stateRef.current.sognoPulseAge += dt
+        if (stateRef.current.sognoPulseAge >= 1.0) {
+          stateRef.current.sognoPulseAge = -1
+        }
+      }
+      uniforms.uSognoPulse.value = stateRef.current.sognoPulseAge
+
+      if (mode === 'tadc2' && stateRef.current.tadcPulseAge >= 0) {
+        stateRef.current.tadcPulseAge += dt
+        if (stateRef.current.tadcPulseAge >= 0.75) {
+          stateRef.current.tadcPulseAge = -1
+        }
+      }
+      uniforms.uTadcPulse.value =
+        stateRef.current.tadcPulseAge < 0
+          ? 0
+          : Math.max(0, 1 - stateRef.current.tadcPulseAge / 0.75)
 
       // Frame-rate independent smooth pointer inertia & velocity tracking
       prevMouse.copy(uniforms.uMouse.value)
@@ -439,7 +349,22 @@ export const InteractiveProjectLab: React.FC<InteractiveProjectLabProps> = ({
       stateRef.current.lanes.multiplyScalar(Math.pow(0.06, dt))
       uniforms.uBeatLanes.value.copy(stateRef.current.lanes)
 
-      renderer.render(scene, camera)
+      const sognoPulseActive =
+        mode === 'sogno' && stateRef.current.sognoPulseAge >= 0
+      const tadcPulseActive =
+        mode === 'tadc2' && stateRef.current.tadcPulseAge >= 0
+      const isIdle =
+        !runtime.crossfading &&
+        !sognoPulseActive &&
+        !tadcPulseActive &&
+        instantVel.lengthSq() < 0.0004 &&
+        stateRef.current.lanes.lengthSq() < 0.0004 &&
+        Math.abs(uniforms.uParamA.value - stateRef.current.paramA) < 0.001
+
+      if (!isIdle || lastRenderMs === 0 || nowMs - lastRenderMs >= 32) {
+        lastRenderMs = nowMs
+        renderer.render(scene, camera)
+      }
       rafId = requestAnimationFrame(renderLoop)
     }
 
@@ -640,27 +565,38 @@ export const InteractiveProjectLab: React.FC<InteractiveProjectLabProps> = ({
     }
   }
 
-  const handleReset = () => {
-    playHoverTick(soundEnabled)
-    stateRef.current.mouseX = 0.5
-    stateRef.current.mouseY = 0.5
-    stateRef.current.paramA = defaultParamA
-    if (runtimeRef.current) {
-      runtimeRef.current.uniforms.uPointerVel.value.set(0, 0)
-    }
-    if (containerRef.current) {
-      containerRef.current.style.setProperty('--lab-glow-x', '50%')
-      containerRef.current.style.setProperty('--lab-glow-y', '50%')
-    }
-    setParamA(defaultParamA)
-    setComboStreak(0)
+  const triggerLaneAtPointer = (clientX: number) => {
+    const host = canvasHostRef.current
+    const rect = host?.getBoundingClientRect()
+    if (!rect || rect.width <= 0) return
+    const x = Math.max(0, Math.min(0.9999, (clientX - rect.left) / rect.width))
+    const laneIndex = Math.floor(x * 4)
+    if (laneIndex === lastDraggedLaneRef.current) return
+    lastDraggedLaneRef.current = laneIndex
+    triggerBeatLane(laneIndex)
   }
 
-  // Simulated ultrasonic distance (0.40m close when paramA=1, 6.00m far when paramA=0)
-  const simulatedMeters = useMemo(
-    () => (6.0 - paramA * 5.6).toFixed(2),
-    [paramA]
-  )
+  const handleScenePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    handlePointer(e.clientX, e.clientY)
+    if (mode === 'sogno') {
+      stateRef.current.sognoPulseAge = 0
+    }
+    if (mode === 'tadc2') {
+      stateRef.current.tadcPulseAge = 0
+    }
+    if (mode === 'notas' && e.button === 0) {
+      lastDraggedLaneRef.current = null
+      e.currentTarget.setPointerCapture(e.pointerId)
+      triggerLaneAtPointer(e.clientX)
+    }
+  }
+
+  const handleScenePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    handlePointer(e.clientX, e.clientY)
+    if (mode === 'notas' && e.buttons === 1) {
+      triggerLaneAtPointer(e.clientX)
+    }
+  }
 
   return (
     <div
@@ -676,7 +612,7 @@ export const InteractiveProjectLab: React.FC<InteractiveProjectLabProps> = ({
         accentHex={project.theme.accentHex}
         tint={0.48}
         blur={7}
-        className="rounded-3xl p-5 sm:p-7"
+        className={`rounded-3xl ${mode === 'notas' ? 'p-3 sm:p-4' : 'p-5 sm:p-7'}`}
       >
         {/* Dynamic pointer-tracked rim glow synced to project accent */}
         <div
@@ -688,9 +624,9 @@ export const InteractiveProjectLab: React.FC<InteractiveProjectLabProps> = ({
         />
 
       {/* Header strip */}
-      <div className="relative z-10 mb-5 flex flex-wrap items-start justify-between gap-4 border-b border-white/[0.08] pb-4">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
+      <div className={`relative z-10 ${mode === 'notas' ? 'mb-3' : 'mb-5'}`}>
+        {project.interactiveLab.subtitle[lang] && (
+          <div className="mb-2 flex items-center justify-center gap-2">
             <span
               className="inline-block h-1.5 w-1.5 animate-pulse rounded-full"
               style={{
@@ -702,47 +638,48 @@ export const InteractiveProjectLab: React.FC<InteractiveProjectLabProps> = ({
               {project.interactiveLab.subtitle[lang]}
             </span>
           </div>
-          <h4 className="mt-1.5 font-sans text-lg font-bold tracking-tight text-white sm:text-xl">
-            {project.interactiveLab.title[lang]}
-          </h4>
-        </div>
+        )}
+        <PanelTitle
+          accentHex={project.theme.accentHex}
+          as="h4"
+          size="compact"
+          oneLine={mode === 'notas'}
+          showRule={mode !== 'notas'}
+          className={presets.length > 1 ? 'mb-4' : 'mb-0'}
+        >
+          {project.interactiveLab.title[lang]}
+        </PanelTitle>
 
         {/* Scene / Texture Preset Switcher */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          {presets.map((preset, idx) => (
-            <button
-              key={preset.src}
-              type="button"
-              onClick={() => {
-                playHoverTick(soundEnabled)
-                setPresetIdx(idx)
-              }}
-              style={
-                presetIdx === idx
-                  ? {
-                      borderColor: `${project.theme.accentHex}99`,
-                      boxShadow: `0 0 14px -4px ${project.theme.accentHex}88`,
-                    }
-                  : undefined
-              }
-              className={`rounded-lg border px-3 py-1.5 font-mono text-[11px] font-medium transition-all ${
-                presetIdx === idx
-                  ? 'bg-white/[0.16] text-white'
-                  : 'border-white/[0.16] bg-black/35 text-zinc-200 hover:border-white/35 hover:text-white'
-              }`}
-            >
-              {preset.label[lang]}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={handleReset}
-            aria-label={lang === 'en' ? 'Reset lab view' : 'Reiniciar vista'}
-            className="rounded-lg border border-white/[0.16] bg-black/35 px-3 py-1.5 font-mono text-[10.5px] tracking-wider text-zinc-200 uppercase transition-colors hover:border-white/35 hover:text-white"
-          >
-            {lang === 'en' ? 'Reset' : 'Reiniciar'}
-          </button>
-        </div>
+        {presets.length > 1 && (
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
+            {presets.map((preset, idx) => (
+              <button
+                key={preset.src}
+                type="button"
+                onClick={() => {
+                  playHoverTick(soundEnabled)
+                  setPresetIdx(idx)
+                }}
+                style={
+                  presetIdx === idx
+                    ? {
+                        borderColor: `${project.theme.accentHex}99`,
+                        boxShadow: `0 0 14px -4px ${project.theme.accentHex}88`,
+                      }
+                    : undefined
+                }
+                className={`rounded-lg border px-3 py-1.5 font-mono text-[11px] font-medium transition-all ${
+                  presetIdx === idx
+                    ? 'bg-white/[0.16] text-white'
+                    : 'border-white/[0.16] bg-black/35 text-zinc-200 hover:border-white/35 hover:text-white'
+                }`}
+              >
+                {preset.label[lang]}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Shader Canvas Viewport */}
@@ -753,14 +690,9 @@ export const InteractiveProjectLab: React.FC<InteractiveProjectLabProps> = ({
           touchAction: 'pan-y',
           boxShadow: `inset 0 0 0 1px rgba(255,255,255,0.06), 0 0 36px -14px ${project.theme.glowRgba}`,
         }}
-        onMouseMove={(e) => handlePointer(e.clientX, e.clientY)}
-        onTouchMove={(e) => {
-          if (e.touches[0]) {
-            handlePointer(e.touches[0].clientX, e.touches[0].clientY)
-          }
-        }}
-        onClick={(e) => handlePointer(e.clientX, e.clientY)}
-        className="relative z-10 aspect-[16/9] w-full cursor-crosshair overflow-hidden rounded-xl border border-white/[0.12] bg-[#05060A]"
+        onPointerDown={handleScenePointerDown}
+        onPointerMove={handleScenePointerMove}
+        className={`portfolio-panel-shadow relative z-10 aspect-[16/9] w-full overflow-hidden rounded-xl border border-white/[0.12] bg-[#05060A] ${mode === 'notas' ? 'cursor-pointer' : 'cursor-crosshair'}`}
       >
         {/* Static fallback preview if WebGL is off, offscreen, recovering, or texture failed/loading */}
         {(!inView || !webglOk || contextLost || !textureReady || textureError) &&
@@ -779,222 +711,83 @@ export const InteractiveProjectLab: React.FC<InteractiveProjectLabProps> = ({
           className="pointer-events-none absolute inset-0 h-full w-full"
         />
 
-        {/* Overlay Telemetry HUD (Left) */}
-        <div
-          className="pointer-events-none absolute top-3 left-3 flex flex-wrap items-center gap-2 rounded-full border border-white/15 bg-black/70 px-3 py-1 backdrop-blur-md"
-          style={{
-            boxShadow: `0 4px 18px -6px rgba(0,0,0,0.8), 0 0 0 1px ${project.theme.accentHex}26`,
-          }}
-        >
-          <span
-            className="h-1.5 w-1.5 rounded-full"
-            style={{
-              backgroundColor: project.theme.accentHex,
-              boxShadow: `0 0 8px ${project.theme.accentHex}`,
-            }}
-          />
-          <span className="font-mono text-[10px] tracking-wider text-zinc-200">
-            GLSL · {MODE_TELEMETRY[mode]}
-          </span>
-          {mode === 'kane' && (
-            <span
-              className="font-mono text-[10px] font-semibold"
-              style={{ color: project.theme.accentHex }}
-            >
-              /osc/dist: {simulatedMeters}m
-            </span>
-          )}
-          {mode === 'notas' && lastTriggerLabel && (
-            <span
-              className="font-mono text-[10px] font-semibold"
-              style={{ color: project.theme.secondaryHex }}
-            >
-              {lastTriggerLabel}
-            </span>
-          )}
-          {mode === 'notas' && comboStreak > 1 && (
-            <span
-              className="font-mono text-[10px] font-semibold"
-              style={{ color: project.theme.accentHex }}
-            >
-              x{comboStreak}
-            </span>
-          )}
-        </div>
-
-        {/* Optical Pipeline Telemetry Badge (Right) */}
-        <div className="pointer-events-none absolute top-3 right-3 hidden items-center gap-1.5 rounded-full border border-white/10 bg-black/60 px-2.5 py-1 backdrop-blur-md sm:flex">
-          <span className="font-mono text-[9px] tracking-[0.14em] text-zinc-400 uppercase">
-            ACES · HDR
-          </span>
-        </div>
       </div>
 
-      {/* Interactive Controls Footer */}
-      <div className="relative z-10 mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="max-w-xl text-xs leading-relaxed text-zinc-400">
-          {project.interactiveLab.instructions[lang]}
-        </p>
+      {/* Project-specific controls */}
+      {mode !== 'notas' && (
+        <div className="relative z-10 mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="max-w-xl text-xs leading-relaxed text-zinc-400">
+            {project.interactiveLab.instructions[lang]}
+          </p>
 
-        {mode === 'palenque' && (
-          <div className="flex min-w-[230px] items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-2">
-            <span className="font-mono text-[11px] whitespace-nowrap text-zinc-300">
-              {lang === 'en' ? 'Sun / Rays' : 'Sol / Rayos'}
-            </span>
-            <input
-              type="range"
-              min="0"
-              max="1"
-              step="0.01"
-              value={paramA}
-              aria-label={
-                lang === 'en'
-                  ? 'Volumetric sunlight intensity'
-                  : 'Intensidad de luz volumétrica'
-              }
-              onChange={(e) => setParamA(parseFloat(e.target.value))}
-              className="h-1.5 w-full cursor-pointer accent-[#F59E0B]"
-            />
-          </div>
-        )}
+          {mode === 'palenque' && (
+            <div className="flex min-w-[230px] items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-2">
+              <span className="font-mono text-[11px] whitespace-nowrap text-zinc-300">
+                {lang === 'en' ? 'Sun / Rays' : 'Sol / Rayos'}
+              </span>
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.01"
+                value={paramA}
+                aria-label={
+                  lang === 'en'
+                    ? 'Volumetric sunlight intensity'
+                    : 'Intensidad de luz volumétrica'
+                }
+                onChange={(e) => setParamA(parseFloat(e.target.value))}
+                className="h-1.5 w-full cursor-pointer accent-[#F59E0B]"
+              />
+            </div>
+          )}
 
-        {mode === 'kane' && (
-          <div className="flex min-w-[240px] items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-2">
-            <span className="font-mono text-[11px] whitespace-nowrap text-zinc-300">
-              {lang === 'en' ? 'Distance' : 'Distancia'}: {simulatedMeters}m
-            </span>
-            <input
-              type="range"
-              min="0"
-              max="1"
-              step="0.01"
-              value={paramA}
-              aria-label={
-                lang === 'en'
-                  ? 'Ultrasonic sensor distance'
-                  : 'Distancia del sensor ultrasónico'
-              }
-              onChange={(e) => setParamA(parseFloat(e.target.value))}
-              className="h-1.5 w-full cursor-pointer accent-[#FB7185]"
-            />
-          </div>
-        )}
+          {mode === 'reminiscencia' && (
+            <div className="flex min-w-[230px] items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-2">
+              <span className="font-mono text-[11px] whitespace-nowrap text-zinc-300">
+                {lang === 'en' ? 'VHS Signal' : 'Señal VHS'}
+              </span>
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.01"
+                value={paramA}
+                aria-label={
+                  lang === 'en'
+                    ? 'VHS signal corruption'
+                    : 'Corrupción de señal VHS'
+                }
+                onChange={(e) => setParamA(parseFloat(e.target.value))}
+                className="h-1.5 w-full cursor-pointer accent-[#A855F7]"
+              />
+            </div>
+          )}
 
-        {mode === 'sogno' && (
-          <div className="flex min-w-[230px] items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-2">
-            <span className="font-mono text-[11px] whitespace-nowrap text-zinc-300">
-              {lang === 'en' ? 'LiDAR Lens' : 'Lente LiDAR'}
-            </span>
-            <input
-              type="range"
-              min="0"
-              max="1"
-              step="0.01"
-              value={paramA}
-              aria-label={
-                lang === 'en' ? 'LiDAR lens radius' : 'Radio del lente LiDAR'
-              }
-              onChange={(e) => setParamA(parseFloat(e.target.value))}
-              className="h-1.5 w-full cursor-pointer accent-[#22D3EE]"
-            />
-          </div>
-        )}
+          {mode === 'vestigio' && (
+            <div className="flex min-w-[230px] items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-2">
+              <span className="font-mono text-[11px] whitespace-nowrap text-zinc-300">
+                {lang === 'en' ? 'Clay Lathe' : 'Torno / Relieve'}
+              </span>
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.01"
+                value={paramA}
+                aria-label={
+                  lang === 'en'
+                    ? 'Clay sculpting lathe intensity'
+                    : 'Intensidad de torno y relieve'
+                }
+                onChange={(e) => setParamA(parseFloat(e.target.value))}
+                className="h-1.5 w-full cursor-pointer accent-[#F59E0B]"
+              />
+            </div>
+          )}
 
-        {mode === 'tadc2' && (
-          <div className="flex min-w-[230px] items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-2">
-            <span className="font-mono text-[11px] whitespace-nowrap text-zinc-300">
-              {lang === 'en' ? 'Glitch / CRT' : 'Glitch / CRT'}
-            </span>
-            <input
-              type="range"
-              min="0"
-              max="1"
-              step="0.01"
-              value={paramA}
-              aria-label={
-                lang === 'en' ? 'CRT glitch intensity' : 'Intensidad de glitch CRT'
-              }
-              onChange={(e) => setParamA(parseFloat(e.target.value))}
-              className="h-1.5 w-full cursor-pointer accent-[#EF4444]"
-            />
-          </div>
-        )}
-
-        {mode === 'reminiscencia' && (
-          <div className="flex min-w-[230px] items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-2">
-            <span className="font-mono text-[11px] whitespace-nowrap text-zinc-300">
-              {lang === 'en' ? 'VHS Signal' : 'Señal VHS'}
-            </span>
-            <input
-              type="range"
-              min="0"
-              max="1"
-              step="0.01"
-              value={paramA}
-              aria-label={
-                lang === 'en'
-                  ? 'VHS signal corruption'
-                  : 'Corrupción de señal VHS'
-              }
-              onChange={(e) => setParamA(parseFloat(e.target.value))}
-              className="h-1.5 w-full cursor-pointer accent-[#A855F7]"
-            />
-          </div>
-        )}
-
-        {mode === 'vestigio' && (
-          <div className="flex min-w-[230px] items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-2">
-            <span className="font-mono text-[11px] whitespace-nowrap text-zinc-300">
-              {lang === 'en' ? 'Clay Lathe' : 'Torno / Relieve'}
-            </span>
-            <input
-              type="range"
-              min="0"
-              max="1"
-              step="0.01"
-              value={paramA}
-              aria-label={
-                lang === 'en'
-                  ? 'Clay sculpting lathe intensity'
-                  : 'Intensidad de torno y relieve'
-              }
-              onChange={(e) => setParamA(parseFloat(e.target.value))}
-              className="h-1.5 w-full cursor-pointer accent-[#F59E0B]"
-            />
-          </div>
-        )}
-
-        {mode === 'notas' && (
-          <div className="grid grid-cols-4 gap-2">
-            {NOTAS_LANES.map((lane, idx) => (
-              <button
-                key={lane.key}
-                type="button"
-                aria-label={`Play note ${lane.key} ${lane.label}`}
-                onClick={() => triggerBeatLane(idx)}
-                className="flex flex-col items-center justify-center rounded-xl border px-3 py-2 font-mono text-xs font-bold transition-transform active:scale-95"
-                style={{
-                  borderColor: activeLanes[idx]
-                    ? lane.color
-                    : 'rgba(255,255,255,0.14)',
-                  backgroundColor: activeLanes[idx]
-                    ? `${lane.color}33`
-                    : 'rgba(255,255,255,0.04)',
-                  color: lane.color,
-                  boxShadow: activeLanes[idx]
-                    ? `0 0 22px ${lane.color}88`
-                    : 'none',
-                }}
-              >
-                <span>{lane.key}</span>
-                <span className="text-[9px] font-normal text-zinc-300">
-                  {lane.label.split(' ')[0]}
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+        </div>
+      )}
       </LiquidGlassPanel>
     </div>
   )

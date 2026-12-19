@@ -3,6 +3,7 @@ import {
   Children,
   cloneElement,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ComponentProps,
@@ -14,8 +15,15 @@ import {
   GlassSwap,
   type GlassButtonSize,
   type GlassMaterial,
+  type GlassOptics,
   type GlassTempo,
 } from '@/components/liquid-glass'
+import { useLiquidGlassConfig } from '../context/LiquidGlassConfigContext'
+import {
+  observeGlassVisibility,
+  useDocumentVisible,
+  usePrefersReducedMotion,
+} from '../utils/viewportEnv'
 
 export interface LiveGlassButtonProps
   extends Omit<ComponentProps<typeof Button>, 'children' | 'className' | 'render'> {
@@ -30,6 +38,8 @@ export interface LiveGlassButtonProps
   tempo?: GlassTempo
   /** Keep clear glass continuously refracting the live WebGL backdrop while in viewport. */
   liveInView?: boolean
+  /** CSS selector of page regions excluded from refraction DOM walks. Defaults to `'main, footer'`. */
+  except?: string
   className?: string
 }
 
@@ -44,13 +54,6 @@ const FALLBACK: Record<GlassMaterial, string> = {
   clear:
     'border border-black/10 bg-white/60 text-neutral-900 shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900',
   tinted: '',
-}
-
-function getPrefersReducedMotion(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return false
-  }
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
 /**
@@ -69,57 +72,53 @@ export function LiveGlassButton({
   asChild = false,
   tempo,
   liveInView = true,
+  except = 'main, footer',
   className = '',
   type = 'button',
   ...rest
 }: LiveGlassButtonProps) {
+  const { config } = useLiquidGlassConfig()
   const wrapperRef = useRef<HTMLSpanElement>(null)
   const [inView, setInView] = useState(true)
-  const [tabVisible, setTabVisible] = useState(
-    typeof document === 'undefined' ? true : !document.hidden
-  )
-  const [reducedMotion, setReducedMotion] = useState(getPrefersReducedMotion)
-
-  useEffect(() => {
-    if (typeof document === 'undefined') return
-    const onVisibility = () => setTabVisible(!document.hidden)
-    document.addEventListener('visibilitychange', onVisibility)
-    return () => document.removeEventListener('visibilitychange', onVisibility)
-  }, [])
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-      return
-    }
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
-    setReducedMotion(mq.matches)
-    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches)
-    if (typeof mq.addEventListener === 'function') {
-      mq.addEventListener('change', onChange)
-      return () => mq.removeEventListener('change', onChange)
-    }
-  }, [])
+  const tabVisible = useDocumentVisible()
+  const reducedMotion = usePrefersReducedMotion()
 
   useEffect(() => {
     const wrapper = wrapperRef.current
     const host = wrapper?.querySelector<HTMLElement>('[data-glass-host]')
-    if (!host || typeof IntersectionObserver === 'undefined') {
+    if (!host) {
       setInView(true)
       return
     }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0]
-        if (entry) setInView(entry.isIntersecting)
-      },
-      { rootMargin: '60px 0px' }
-    )
-    observer.observe(host)
-    return () => observer.disconnect()
+    return observeGlassVisibility(host, setInView)
   }, [])
 
   const shouldLive =
-    material === 'clear' && liveInView && inView && tabVisible && !reducedMotion
+    material === 'clear' &&
+    liveInView &&
+    inView &&
+    tabVisible &&
+    !reducedMotion &&
+    config.liveRefraction
+
+  const buttonOptics = useMemo<GlassOptics | undefined>(() => {
+    if (material !== 'clear') return undefined
+    return {
+      bendMode: config.bendMode,
+      refraction: config.refraction,
+      dispersion: config.dispersion,
+      saturation: config.saturation,
+      light: config.light,
+      borderColor: '#ffffff',
+      borderAlpha: Math.min(1, 0.45 * config.borderGlow),
+      borderWidth: Math.max(0.5, 1.2 * Math.max(0.45, config.borderGlow)),
+    }
+  }, [material, config])
+
+  const effectiveTint =
+    material === 'clear' && tint !== undefined
+      ? Math.max(0, Math.min(0.88, config.tint * (tint / 0.42)))
+      : tint
 
   const own = asChild
     ? `${(Children.only(children) as ReactElement<{ className?: string }>).props.className ?? ''} ${className}`
@@ -129,7 +128,15 @@ export function LiveGlassButton({
 
   const content = (label: ReactNode) => (
     <>
-      <GlassLayer material={material} tint={tint} pull={pull} live={shouldLive} />
+      <GlassLayer
+        material={material}
+        tint={effectiveTint}
+        blur={material === 'clear' ? Math.min(12, config.blur * 0.5) : undefined}
+        optics={buttonOptics}
+        pull={pull}
+        live={shouldLive}
+        except={except}
+      />
       {icon && iconPosition === 'start' && <GlassSwap>{icon}</GlassSwap>}
       <GlassSwap>{label}</GlassSwap>
       {icon && iconPosition === 'end' && <GlassSwap>{icon}</GlassSwap>}

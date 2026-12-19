@@ -47,7 +47,7 @@ export const GestureToggle: React.FC<GestureToggleProps> = ({
     >
       <span className="relative flex items-center justify-center">
         <Hand
-          className="h-3.5 w-3.5 transition-colors duration-300"
+          className="h-3.5 w-3.5 shrink-0 transition-colors duration-300"
           style={{ color: enabled ? accentHex : 'rgb(161, 161, 170)' }}
           aria-hidden="true"
         />

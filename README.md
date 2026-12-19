@@ -16,7 +16,7 @@ Interactive bilingual (**EN / ES**) creative technology portfolio built from Bra
 ## Project Structure
 
 - `src/data/profileData.ts` — Official Bio, Contact, Career Overview, Education, Languages, Software Skills, and Awards.
-- `src/data/projectsData.ts` — Strictly ordered 5 projects (01–05) matching `pdf portfolio completo.pdf` (pages 4–29).
+- `src/data/projectsData.ts` — 7 projects in curated display order, with the five works documented in `pdf portfolio completo.pdf` retaining their relative order.
 - `src/shaders/` — Custom GLSL vertex and fragment shaders (`atmosphereShader.ts`, `projectLabShaders.ts`).
 - `src/components/webgl/` — Persistent `ExperienceCanvas.tsx` and 5-mode `InteractiveProjectLab.tsx`.
 - `public/media/` — Web-optimized WebP images (alpha-preserved cutouts/logos) and H.264 `+faststart` cropped MP4 videos (original source folders and PDFs remain untouched).

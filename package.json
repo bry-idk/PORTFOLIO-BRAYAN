@@ -13,7 +13,6 @@
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^0.10.17",
-    "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@ui-sdk/core": "0.1.0-beta.13",
     "@ui-sdk/react": "0.1.0-beta.13",

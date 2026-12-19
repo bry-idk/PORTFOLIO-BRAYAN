@@ -13,9 +13,11 @@ import {
 } from './components/ProfileSection'
 import { ProjectsShowcase } from './components/ProjectsShowcase'
 import { ExperienceCanvas } from './components/webgl/ExperienceCanvas'
+import { LiquidGlassConfigProvider } from './context/LiquidGlassConfigContext'
 import { PROJECTS_DATA } from './data/projectsData'
 import { Lang, MediaAsset, ProjectId } from './types/portfolio'
 import * as synthAudio from './utils/synthAudio'
+import { usePrefersReducedMotion } from './utils/viewportEnv'
 
 const GestureScrollController = lazy(
   () => import('./components/GestureScrollController')
@@ -36,13 +38,6 @@ function getInitialLang(): Lang {
   return 'en'
 }
 
-function getInitialReducedMotion(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return false
-  }
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
-
 export type SectionId = 'hero' | 'practice' | 'works' | 'cv' | 'awards' | 'connect'
 
 export function App() {
@@ -50,10 +45,7 @@ export function App() {
   const [activeProjectId, setActiveProjectId] = useState<ProjectId | null>(null)
   const [activeSection, setActiveSection] = useState<SectionId>('hero')
   const [inHero, setInHero] = useState<boolean>(true)
-  const [scrollProgress, setScrollProgress] = useState<number>(0)
-  const [reducedMotion, setReducedMotion] = useState<boolean>(
-    getInitialReducedMotion
-  )
+  const reducedMotion = usePrefersReducedMotion()
   const [soundEnabled, setSoundEnabled] = useState<boolean>(false)
   const [gestureEnabled, setGestureEnabled] = useState<boolean>(false)
   const [lightboxState, setLightboxState] = useState<{
@@ -115,24 +107,6 @@ export function App() {
     document.documentElement.lang = lang
   }, [lang])
 
-  // Track prefers-reduced-motion changes reactively
-  useEffect(() => {
-    if (
-      typeof window === 'undefined' ||
-      typeof window.matchMedia !== 'function'
-    ) {
-      return
-    }
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
-    setReducedMotion(mq.matches)
-
-    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches)
-    if (typeof mq.addEventListener === 'function') {
-      mq.addEventListener('change', onChange)
-      return () => mq.removeEventListener('change', onChange)
-    }
-  }, [])
-
   // Initialize Lenis smooth scroll + GSAP ScrollTrigger sync
   useEffect(() => {
     if (typeof window === 'undefined' || reducedMotion) return
@@ -185,6 +159,13 @@ export function App() {
 
     const visibleProjects = new Set<ProjectId>()
     const projectOrder = PROJECTS_DATA.map((p) => p.id)
+    const projectElMap = new Map<ProjectId, HTMLElement>()
+    const worksEl = document.getElementById('works')
+
+    for (const project of PROJECTS_DATA) {
+      const el = document.getElementById(`project-${project.slug}`)
+      if (el) projectElMap.set(project.id, el)
+    }
 
     const projectObserver = new IntersectionObserver(
       (entries) => {
@@ -200,32 +181,48 @@ export function App() {
           }
         }
 
-        const matched =
-          projectOrder.find((id) => visibleProjects.has(id)) ?? null
+        let matched: ProjectId | null = null
+        if (visibleProjects.size > 0) {
+          const focalY = window.innerHeight * 0.45
+          let bestDist = Infinity
+          for (const id of projectOrder) {
+            if (!visibleProjects.has(id)) continue
+            const pEl = projectElMap.get(id)
+            if (!pEl) {
+              if (!matched) matched = id
+              continue
+            }
+            const rect = pEl.getBoundingClientRect()
+            const center = rect.top + rect.height * 0.5
+            const dist = Math.abs(center - focalY)
+            if (dist < bestDist) {
+              bestDist = dist
+              matched = id
+            }
+          }
+        }
         setActiveProjectId((prev) => {
           if (matched) return prev === matched ? prev : matched
-          // Only clear activeProjectId when scrolled above #works so jumping to bottom doesn't falsely reset to 01
-          const worksEl = document.getElementById('works')
+          // Clear activeProjectId when scrolled above #works or past #works into #connect
           if (worksEl) {
             const worksRect = worksEl.getBoundingClientRect()
-            if (worksRect.top > window.innerHeight * 0.4) return null
-            if (worksRect.bottom < window.innerHeight * 0.5) {
-              return projectOrder[projectOrder.length - 1]
+            if (
+              worksRect.top > window.innerHeight * 0.4 ||
+              worksRect.bottom < window.innerHeight * 0.45
+            ) {
+              return null
             }
           }
           return prev
         })
       },
       {
-        rootMargin: '-12% 0px -30% 0px',
+        rootMargin: '-30% 0px -38% 0px',
         threshold: 0,
       }
     )
 
-    for (const project of PROJECTS_DATA) {
-      const el = document.getElementById(`project-${project.slug}`)
-      if (el) projectObserver.observe(el)
-    }
+    projectElMap.forEach((el) => projectObserver.observe(el))
 
     const heroEl = document.getElementById('hero')
     let heroObserver: IntersectionObserver | null = null
@@ -244,11 +241,11 @@ export function App() {
 
     const visibleSections = new Set<SectionId>()
     const sectionOrder: SectionId[] = [
-      'awards',
       'connect',
+      'works',
+      'awards',
       'cv',
       'practice',
-      'works',
       'hero',
     ]
     const sectionObserver = new IntersectionObserver(
@@ -285,63 +282,13 @@ export function App() {
     }
   }, [])
 
-  // rAF-throttled passive global scroll progress (0..1) with cached document height
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-
-    let maxScroll = Math.max(
-      1,
-      document.documentElement.scrollHeight - window.innerHeight
-    )
-    let rafId: number | null = null
-
-    const updateMaxScroll = () => {
-      maxScroll = Math.max(
-        1,
-        document.documentElement.scrollHeight - window.innerHeight
-      )
-    }
-
-    const computeProgress = () => {
-      rafId = null
-      const next = Math.min(1, Math.max(0, window.scrollY / maxScroll))
-      setScrollProgress((prev) =>
-        Math.abs(next - prev) >= 0.002 || next === 0 || next === 1 ? next : prev
-      )
-    }
-
-    const onScroll = () => {
-      if (rafId !== null) return
-      if (typeof requestAnimationFrame === 'function') {
-        rafId = requestAnimationFrame(computeProgress)
-      } else {
-        computeProgress()
-      }
-    }
-
-    let resizeObserver: ResizeObserver | null = null
-    if (typeof ResizeObserver !== 'undefined') {
-      resizeObserver = new ResizeObserver(updateMaxScroll)
-      resizeObserver.observe(document.documentElement)
-    }
-
-    window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', updateMaxScroll, { passive: true })
-    computeProgress()
-
-    return () => {
-      window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', updateMaxScroll)
-      resizeObserver?.disconnect()
-      if (rafId !== null && typeof cancelAnimationFrame === 'function') {
-        cancelAnimationFrame(rafId)
-      }
-    }
-  }, [])
-
   const handleToggleGesture = useCallback(() => {
     gestureScrollResidualRef.current = 0
     setGestureEnabled((prev) => !prev)
+  }, [])
+
+  const handleCloseGesture = useCallback(() => {
+    setGestureEnabled(false)
   }, [])
 
   const handleGestureScrollDelta = useCallback((deltaY: number) => {
@@ -395,15 +342,21 @@ export function App() {
     setLightboxState((prev) => ({ ...prev, index }))
   }, [])
 
+  const effectiveActiveProjectId =
+    activeSection === 'connect' ? null : activeProjectId
+
   const activeProject = useMemo(
-    () => PROJECTS_DATA.find((p) => p.id === activeProjectId) || null,
-    [activeProjectId]
+    () =>
+      PROJECTS_DATA.find((p) => p.id === effectiveActiveProjectId) || null,
+    [effectiveActiveProjectId]
   )
 
   return (
-    <div className="relative min-h-screen overflow-x-clip bg-[#06070B] text-zinc-100">
+    <LiquidGlassConfigProvider>
+      <div className="relative min-h-screen overflow-x-clip bg-[#06070B] text-zinc-100">
       {/* Persistent Three.js / GLSL Background Canvas */}
       <ExperienceCanvas
+        activeProjectId={effectiveActiveProjectId}
         activeTheme={activeProject?.theme || null}
         heroFocus={inHero}
         reducedMotion={reducedMotion}
@@ -417,9 +370,8 @@ export function App() {
         lang={lang}
         onToggleLang={handleToggleLang}
         activeProject={activeProject}
-        activeSection={activeProjectId ? 'works' : activeSection}
+        activeSection={effectiveActiveProjectId ? 'works' : activeSection}
         onJumpTo={handleJumpTo}
-        scrollProgress={scrollProgress}
         soundEnabled={soundEnabled}
         onToggleSound={handleToggleSound}
         gestureEnabled={gestureEnabled}
@@ -436,7 +388,6 @@ export function App() {
 
         <ProjectsShowcase
           lang={lang}
-          activeProjectId={activeProjectId}
           onJumpTo={handleJumpTo}
           onOpenLightbox={handleOpenLightbox}
           soundEnabled={soundEnabled}
@@ -463,11 +414,12 @@ export function App() {
             accentHex={activeProject?.theme.accentHex}
             paused={isLightboxOpen}
             onScrollDelta={handleGestureScrollDelta}
-            onClose={() => setGestureEnabled(false)}
+            onClose={handleCloseGesture}
           />
         </Suspense>
       ) : null}
-    </div>
+      </div>
+    </LiquidGlassConfigProvider>
   )
 }
 
