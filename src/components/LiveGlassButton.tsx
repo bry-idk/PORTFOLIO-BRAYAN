@@ -22,6 +22,7 @@ import { useLiquidGlassConfig } from '../context/LiquidGlassConfigContext'
 import {
   observeGlassVisibility,
   useDocumentVisible,
+  useIsMobileGlassFallback,
   usePrefersReducedMotion,
 } from '../utils/viewportEnv'
 
@@ -82,6 +83,7 @@ export function LiveGlassButton({
   const [inView, setInView] = useState(true)
   const tabVisible = useDocumentVisible()
   const reducedMotion = usePrefersReducedMotion()
+  const isMobileFallback = useIsMobileGlassFallback()
 
   useEffect(() => {
     const wrapper = wrapperRef.current
@@ -94,6 +96,7 @@ export function LiveGlassButton({
   }, [])
 
   const shouldLive =
+    !isMobileFallback &&
     material === 'clear' &&
     liveInView &&
     inView &&
@@ -133,8 +136,9 @@ export function LiveGlassButton({
         tint={effectiveTint}
         blur={material === 'clear' ? Math.min(12, config.blur * 0.5) : undefined}
         optics={buttonOptics}
-        pull={pull}
+        pull={pull && !isMobileFallback}
         live={shouldLive}
+        disabled={isMobileFallback}
         except={except}
       />
       {icon && iconPosition === 'start' && <GlassSwap>{icon}</GlassSwap>}

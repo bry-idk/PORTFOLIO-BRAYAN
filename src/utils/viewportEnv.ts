@@ -108,6 +108,56 @@ function getReducedMotionServerSnapshot(): boolean {
 }
 
 /**
+ * Returns true on touch-first mobile/tablet viewports where heavy per-frame
+ * WebGL2 DOM-snapshot glass refraction can crash or stall mobile browsers.
+ */
+export function useIsMobileGlassFallback(): boolean {
+  return useSyncExternalStore(
+    subscribeMobileGlass,
+    getMobileGlassSnapshot,
+    () => false
+  )
+}
+
+const mobileGlassListeners = new Set<() => void>()
+let mobileGlassAttached = false
+
+function handleMobileGlassChange() {
+  mobileGlassListeners.forEach((listener) => listener())
+}
+
+function subscribeMobileGlass(listener: () => void): () => void {
+  mobileGlassListeners.add(listener)
+  if (!mobileGlassAttached && typeof window !== 'undefined') {
+    mobileGlassAttached = true
+    window.addEventListener('resize', handleMobileGlassChange, { passive: true })
+  }
+  return () => {
+    mobileGlassListeners.delete(listener)
+    if (
+      mobileGlassListeners.size === 0 &&
+      mobileGlassAttached &&
+      typeof window !== 'undefined'
+    ) {
+      mobileGlassAttached = false
+      window.removeEventListener('resize', handleMobileGlassChange)
+    }
+  }
+}
+
+function getMobileGlassSnapshot(): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    const coarse =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(pointer: coarse)').matches
+    return (coarse && window.innerWidth < 1200) || window.innerWidth < 768
+  } catch {
+    return false
+  }
+}
+
+/**
  * Shared subscription to `(prefers-reduced-motion: reduce)` backed by a single
  * MediaQueryList listener.
  */

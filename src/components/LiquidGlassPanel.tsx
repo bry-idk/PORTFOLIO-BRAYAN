@@ -5,6 +5,7 @@ import {
   observeElementResize,
   observeGlassVisibility,
   useDocumentVisible,
+  useIsMobileGlassFallback,
   usePrefersReducedMotion,
 } from '../utils/viewportEnv'
 
@@ -92,6 +93,7 @@ export const LiquidGlassPanel: React.FC<LiquidGlassPanelProps> = React.memo(({
   const [inView, setInView] = useState(false)
   const tabVisible = useDocumentVisible()
   const reducedMotion = usePrefersReducedMotion()
+  const isMobileFallback = useIsMobileGlassFallback()
 
   useEffect(() => {
     const host = hostRef.current
@@ -165,6 +167,7 @@ export const LiquidGlassPanel: React.FC<LiquidGlassPanelProps> = React.memo(({
   }, [config, effectiveBlur, effectiveTint, optics])
 
   const shouldLive =
+    !isMobileFallback &&
     tabVisible &&
     !reducedMotion &&
     inView &&
@@ -198,6 +201,7 @@ export const LiquidGlassPanel: React.FC<LiquidGlassPanelProps> = React.memo(({
         tint={effectiveTint}
         blur={effectiveBlur}
         live={shouldLive}
+        disabled={isMobileFallback}
         swell={false}
         except={refractPage ? undefined : 'main, footer'}
         optics={mergedOptics}

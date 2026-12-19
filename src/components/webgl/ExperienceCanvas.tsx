@@ -1688,7 +1688,7 @@ export const ExperienceCanvas: React.FC<ExperienceCanvasProps> = React.memo(({
             antialias: !lowPower,
             powerPreference: lowPower ? 'default' : 'high-performance',
             alpha: false,
-            preserveDrawingBuffer: true,
+            preserveDrawingBuffer: !lowPower,
           }}
           onCreated={handleCanvasCreated}
         >

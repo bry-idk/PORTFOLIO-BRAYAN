@@ -66,7 +66,7 @@ export function isLowPowerDevice(): boolean {
       }
       if (
         window.matchMedia('(pointer: coarse)').matches &&
-        window.innerWidth < 900
+        window.innerWidth < 1100
       ) {
         return true
       }
